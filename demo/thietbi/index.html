@@ -125,6 +125,8 @@ table.t th{color:var(--mut);font-weight:700;font-size:12.5px}
 body.in-app > .credit{display:none}
 .hbar{background:linear-gradient(180deg,#16a06a 0%,#0f7b4f 100%);color:#fff}
 .hbar .bar{padding:10px 14px 8px}
+.qhome{flex:none;display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:7px 11px;border-radius:20px;white-space:nowrap}
+.qhome:active{background:rgba(255,255,255,.32)}
 .hlogo{width:38px;height:38px;border-radius:9px;box-shadow:0 0 0 2px rgba(255,255,255,.85);flex:none}
 .bar h1{font-size:18.5px;margin:0;flex:1;line-height:1.15;font-weight:800;letter-spacing:.4px;color:#fcd34d;min-width:0}
 .bar h1 small{display:block;font-weight:500;color:#fff;font-size:12.5px;letter-spacing:0;margin-top:2px}
@@ -838,9 +840,9 @@ var EX = (function () {
     var me = S.boot.me;
     $app.innerHTML =
       '<header class="top"><div class="hbar"><div class="bar">' +
-      '<a href="../" title="Về trang chủ QUẢN LÝ NHÀ TRƯỜNG" style="display:flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-size:22px">⌂<img class="hlogo" src="/muontb/icon-192.png" alt="" onerror="this.style.display=\'none\'"></a>' +
+      '<a href="../" class="qhome" title="Quay lại trang chủ QUẢN LÝ NHÀ TRƯỜNG">‹ Trang chủ</a>' +
       '<h1>THIẾT BỊ DẠY HỌC' + (window.MTB_ENV === 'prod' ? '' : '<span class="demo">DEMO</span>') + '<small>Trường THCS Nghĩa Lộc</small></h1>' +
-      '<button class="who" id="mnu" title="Tài khoản"><span class="wn">' + esc(me.hoTen) + (me.to ? '<br><span>Tổ ' + esc(me.to) + '</span>' : '') + '</span><span class="av">' + esc(initials(me.hoTen)) + '</span></button></div>' +
+      '<button class="who" id="mnu" title="Tài khoản"><span class="wn">' + esc(me.hoTen) + (me.to ? '<br><span>Tổ ' + esc(toArr(me.to).join(', ')) + '</span>' : '') + '</span><span class="av">' + esc(initials(me.hoTen)) + '</span></button></div>' +
       '<div class="hcredit">Ứng dụng được phát triển bởi Thầy Đặng Cao Cường</div></div>' +
       '<nav class="tabs">' + tabs.map(function (x) { return '<button class="tab' + (x[0] === S.tab ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</nav></header>' +
       '<div class="instc wrapc"></div><main id="v"></main>';
@@ -1553,6 +1555,10 @@ var EX = (function () {
       });
   }
 
+  /* Tổ chuyên môn: một người có thể thuộc nhiều tổ, lưu dạng "KHXH,KHTN" */
+  function toArr(s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function checkedTo(el, n) { return Array.prototype.map.call(el.querySelectorAll('[name=' + (n || 'st') + ']:checked'), function (x) { return x.value; }).join(','); }
+
   /* ----- Thiết lập tài khoản lần đầu: tự chọn vai trò, tổ, điểm trường, môn ----- */
   function setupModal() {
     var me = S.boot.me;
@@ -1584,8 +1590,8 @@ var EX = (function () {
             '<label><input type="radio" name="sr" value="GV"' + (gv ? ' checked' : '') + '>Giáo viên</label>' +
             '<label><input type="radio" name="sr" value="NVTB"' + (!gv ? ' checked' : '') + '>Nhân viên thiết bị</label></div>';
           if (gv) {
-            h += '<label class="f">Tổ chuyên môn</label><div class="checks">' + S.boot.toList.map(function (t) {
-                return '<label><input type="radio" name="st" value="' + esc(t) + '"' + (t === st.to ? ' checked' : '') + '>' + esc(t) + '</label>';
+            h += '<label class="f">Tổ chuyên môn <span class="mut">(chọn được nhiều, ví dụ dạy Văn và Tin: chọn KHXH và KHTN)</span></label><div class="checks">' + S.boot.toList.map(function (t) {
+                return '<label><input type="checkbox" name="st" value="' + esc(t) + '"' + (toArr(st.to).indexOf(t) >= 0 ? ' checked' : '') + '>' + esc(t) + '</label>';
               }).join('') + '</div>' +
               '<label class="f">Điểm trường dạy <span class="mut">(chọn được nhiều)</span></label><div class="checks">' + ['DC', 'PH1', 'PH2'].map(function (k) {
                 return '<label><input type="checkbox" data-site="' + k + '"' + (st.sites.indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(siteName(k)) + '</label>';
@@ -1600,7 +1606,7 @@ var EX = (function () {
           }
           el.querySelector('#sub').innerHTML = h;
           el.querySelectorAll('[name=sr]').forEach(function (r) { r.onchange = function () { st.role = r.value; draw(); }; });
-          el.querySelectorAll('[name=st]').forEach(function (r) { r.onchange = function () { st.to = r.value; }; });
+          el.querySelectorAll('[name=st]').forEach(function (r) { r.onchange = function () { st.to = checkedTo(el); }; });
           el.querySelectorAll('[name=sn]').forEach(function (r) { r.onchange = function () { st.nv = r.value; }; });
           el.querySelectorAll('[data-site]').forEach(function (cb) { cb.onchange = function () { var k = cb.dataset.site; st.sites = st.sites.filter(function (x) { return x !== k; }); if (cb.checked) st.sites.push(k); }; });
           el.querySelectorAll('[data-mon]').forEach(function (cb) { cb.onchange = function () { var k = cb.dataset.mon; st.mons = st.mons.filter(function (x) { return x !== k; }); if (cb.checked) st.mons.push(k); }; });
@@ -1627,7 +1633,7 @@ var EX = (function () {
           var others = st.mons.filter(function (x) { return MON_LIST.indexOf(x) < 0; });
           var h = (first ? '<div class="note">Thầy/cô khai báo một lần để app gợi ý thiết bị nhanh hơn. Có thể sửa lại bất cứ lúc nào ở menu ☰.</div>' : '') +
             '<label class="f">✍️ Chữ ký (dùng để ký phiếu mượn)</label><div class="row"><span class="grow sm">' + (S.boot.me.coKy ? '✅ Đã có chữ ký' : '⚠️ Chưa có chữ ký') + '</span><button class="btn sm" id="psig">' + (S.boot.me.coKy ? 'Xem / đổi chữ ký' : 'Tạo chữ ký') + '</button></div>' +
-            '<label class="f">Tổ</label><select id="pto"><option value="">—</option>' + S.boot.toList.map(function (x) { return '<option' + (x === st.to ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+            '<label class="f">Tổ chuyên môn <span class="mut">(chọn được nhiều)</span></label><div class="checks">' + S.boot.toList.map(function (x) { return '<label><input type="checkbox" name="pto" value="' + esc(x) + '"' + (toArr(st.to).indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') + '</div>' +
             '<label class="f">Điểm trường dạy</label><div class="checks">' + ['DC', 'PH1', 'PH2'].map(function (k) {
               return '<label><input type="checkbox" data-site="' + k + '"' + (st.sites.indexOf(k) >= 0 ? ' checked' : '') + (isNV ? ' disabled' : '') + '>' + esc(siteName(k)) + '</label>';
             }).join('') + '</div>' +
@@ -1641,7 +1647,7 @@ var EX = (function () {
             ((S.boot.rules || []).length ? S.boot.rules.map(function (x) { return '<div class="tb"><span class="grow">' + ruleLabel(x) + '</span><button class="x" data-rr="' + esc(x.id) + '">×</button></div>'; }).join('') : '<p class="mut sm">Chưa có.</p>') +
             '<button class="btn sm" id="par">+ Thêm mượn cố định</button>';
           el.querySelector('#pfb').innerHTML = h;
-          el.querySelector('#pto').onchange = function () { st.to = this.value; };
+          el.querySelectorAll('[name=pto]').forEach(function (cb) { cb.onchange = function () { st.to = checkedTo(el, 'pto'); }; });
           el.querySelector('#psig').onclick = function () { signatureModal(draw); };
           el.querySelectorAll('[data-site]').forEach(function (cb) { cb.onchange = function () { var k = cb.dataset.site; st.sites = st.sites.filter(function (x) { return x !== k; }); if (cb.checked) st.sites.push(k); }; });
           el.querySelectorAll('[data-mon]').forEach(function (cb) { cb.onchange = function () { var k = cb.dataset.mon; st.mons = st.mons.filter(function (x) { return x !== k; }); if (cb.checked) st.mons.push(k); }; });
@@ -2295,7 +2301,7 @@ var EX = (function () {
       '<input type="text" id="uq" placeholder="🔍 Tìm…" value="' + esc(q) + '">' +
       users.map(function (u) {
         return '<div class="item" data-u="' + esc(u.username) + '"><div class="grow"><div class="nm">' + esc(u.hoTen) + (u.khoa ? ' <span class="chip r">Bị khóa</span>' : '') + (!u.hsXong ? ' <span class="chip">Chưa thiết lập</span>' : '') + '</div>' +
-          '<div class="mut sm">' + esc(u.username) + ' · ' + esc(role(u.vaiTro)) + (u.to ? ' · Tổ ' + esc(u.to) : '') + ' · ' + esc((u.diemTruong || '').split(',').filter(Boolean).map(siteName).join(', ') || '—') + '</div></div></div>';
+          '<div class="mut sm">' + esc(u.username) + ' · ' + esc(role(u.vaiTro)) + (u.to ? ' · Tổ ' + esc(toArr(u.to).join(', ')) : '') + ' · ' + esc((u.diemTruong || '').split(',').filter(Boolean).map(siteName).join(', ') || '—') + '</div></div></div>';
       }).join('') + '</div>';
     var P = [['GIO_SANG', 'Giờ vào tiết 1 buổi sáng', 'time'], ['GIO_CHIEU', 'Giờ vào tiết 1 buổi chiều', 'time'], ['PHUT_TIET', 'Số phút mỗi tiết', 'number'],
       ['PHUT_NGHI', 'Nghỉ giữa các tiết (phút)', 'number'], ['RA_CHOI_SAU_TIET', 'Ra chơi sau tiết', 'number'], ['PHUT_RA_CHOI', 'Thời gian ra chơi (phút)', 'number'],
@@ -2374,7 +2380,7 @@ var EX = (function () {
     modal(isNew ? 'Thêm tài khoản' : esc(u.hoTen),
       '<label class="f">Họ và tên</label><input type="text" id="uh" value="' + esc(u.hoTen || '') + '">' +
       (isNew ? '' : '<p class="mut sm">Tên đăng nhập: <b>' + esc(u.username) + '</b></p>') +
-      '<label class="f">Tổ</label><select id="ut"><option value="">—</option>' + S.boot.toList.map(function (x) { return '<option' + (x === u.to ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+      '<label class="f">Tổ chuyên môn <span class="mut">(chọn được nhiều)</span></label><div class="checks">' + S.boot.toList.map(function (x) { return '<label><input type="checkbox" name="ut" value="' + esc(x) + '"' + (toArr(u.to).indexOf(x) >= 0 ? ' checked' : '') + '>' + esc(x) + '</label>'; }).join('') + '</div>' +
       '<label class="f">Điểm trường (dạy / phụ trách)</label><div class="checks">' + ['DC', 'PH1', 'PH2'].map(function (k) {
         return '<label><input type="checkbox" name="us" value="' + k + '"' + (sites.indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(siteName(k)) + '</label>';
       }).join('') + '</div>' +
@@ -2386,7 +2392,7 @@ var EX = (function () {
       function (m, close) {
         var vals = function (n) { return Array.prototype.map.call(m.querySelectorAll('[name=' + n + ']:checked'), function (x) { return x.value; }).join(','); };
         m.querySelector('#usv').onclick = async function () {
-          var o = { username: u.username, hoTen: m.querySelector('#uh').value.trim(), to: m.querySelector('#ut').value, diemTruong: vals('us'), vaiTro: vals('ur') };
+          var o = { username: u.username, hoTen: m.querySelector('#uh').value.trim(), to: vals('ut'), diemTruong: vals('us'), vaiTro: vals('ur') };
           if (!o.hoTen) return toast('Nhập họ tên', true);
           if (!o.vaiTro) return toast('Chọn ít nhất một vai trò', true);
           var j = await call('saveUser', { user: o });
