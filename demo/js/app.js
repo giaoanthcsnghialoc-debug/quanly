@@ -121,6 +121,7 @@ const ROUTES = [
   [/^#\/new$/, () => LeaveForm.render(null)],
   [/^#\/edit\/(\w+)$/, (m) => LeaveForm.render(m[1])],
   [/^#\/leave\/(\w+)$/, (m) => LeaveDetail.render(m[1])],
+  [/^#\/leave$/, () => Home.renderLeaveHub()],
   [/^#\/mine$/, () => Lists.renderMine()],
   [/^#\/approvals$/, () => Lists.renderApprovals()],
   [/^#\/school$/, () => Lists.renderSchool()],
