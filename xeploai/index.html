@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xếp loại thi đua – Quản lý nhà trường</title>
+<meta name="theme-color" content="#1a56a6">
+<meta name="author" content="Thầy Đặng Cao Cường">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="/xeploai/favicon.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#eef2f8;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+#top{position:fixed;left:0;right:0;top:0;z-index:6;background:linear-gradient(180deg,#1a56a6,#0f3d7a);color:#fff;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#top a{flex:none;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:6px 11px;border-radius:18px;white-space:nowrap}
+#top .cr{flex:1;min-width:0;text-align:center;color:#fde68a;font-size:12px;font-weight:600;line-height:1.3}
+#app{position:fixed;left:0;right:0;bottom:0;top:var(--th,48px);border:0;width:100%;height:calc(100% - var(--th,48px));box-sizing:border-box;background:transparent}
+#wait{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#1a56a6;font-weight:700;font-size:16px;text-align:center;padding:20px}
+#wait small{color:#566275;font-weight:500;font-size:13px}
+#home{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;background:#0f3d7a;color:#fff;border-radius:22px;padding:9px 14px;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.92}
+</style>
+</head>
+<body>
+<div id="wait"><div>Đang mở phần mềm Xếp loại thi đua…</div><small>QUẢN LÝ NHÀ TRƯỜNG · Trường THCS Nghĩa Lộc · Được phát triển bởi Thầy Đặng Cao Cường</small></div>
+<div id="top"><a href="../" title="Về trang chủ QUẢN LÝ NHÀ TRƯỜNG">‹ Trang chủ</a><div class="cr">Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc</div></div>
+<a id="home" href="../" title="Về trang chủ QUẢN LÝ NHÀ TRƯỜNG">⌂ Trang chủ</a>
+<script>
+(function () {
+  var URL_XL = 'https://script.google.com/macros/s/AKfycbwwaHXdc3KAvQOl6QG-AW0b31Ih8mw3qk6c4CPgGFFPqBC0UYGYyIVyEyaNuRA2zJNu/exec';
+  var KEY = 'qlnt_token';
+  var t = null;
+  try { t = localStorage.getItem(KEY); } catch (e) {}
+  if (!t) { location.replace('../'); return; }
+  var setTh = function () { var tb = document.getElementById('top'); if (tb) document.documentElement.style.setProperty('--th', tb.offsetHeight + 'px'); };
+setTh(); window.addEventListener('resize', setTh);
+var f = document.createElement('iframe');
+  f.id = 'app'; f.title = 'Xếp loại thi đua'; f.allow = 'clipboard-read; clipboard-write';
+  f.src = URL_XL + '#t=' + encodeURIComponent(t);
+  f.addEventListener('load', function () { setTimeout(function () { var w = document.getElementById('wait'); if (w) w.style.display = 'none'; }, 1500); });
+  document.body.appendChild(f);
+  // Phần mềm bên trong báo về: về trang chủ, hết phiên, đổi mật khẩu
+  window.addEventListener('message', function (e) {
+    if (!/(^|\.)googleusercontent\.com$|(^|\.)google\.com$/.test(new URL(e.origin).hostname)) return;
+    var k = e.data && e.data.qlnt;
+    if (k === 'home') location.href = '../';
+    else if (k === 'password') location.href = '../#/password';
+    else if (k === 'auth') { try { localStorage.removeItem(KEY); } catch (x) {} location.href = '../'; }
+  });
+})();
+</script>
+</body>
+</html>
