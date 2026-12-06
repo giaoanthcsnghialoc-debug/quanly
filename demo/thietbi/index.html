@@ -127,6 +127,9 @@ body.in-app > .credit{display:none}
 .hbar .bar{padding:10px 14px 8px}
 .qhome{flex:none;display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:7px 11px;border-radius:20px;white-space:nowrap}
 .qhome:active{background:rgba(255,255,255,.32)}
+.qfoot{display:flex;gap:10px;max-width:980px;margin:18px auto 0;padding:0 14px calc(18px + env(safe-area-inset-bottom))}
+.qfoot .btn{justify-content:center;text-align:center;text-decoration:none}
+main:has(.sticky) + .qfoot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .hlogo{width:38px;height:38px;border-radius:9px;box-shadow:0 0 0 2px rgba(255,255,255,.85);flex:none}
 .bar h1{font-size:18.5px;margin:0;flex:1;line-height:1.15;font-weight:800;letter-spacing:.4px;color:#fcd34d;min-width:0}
 .bar h1 small{display:block;font-weight:500;color:#fff;font-size:12.5px;letter-spacing:0;margin-top:2px}
@@ -173,7 +176,7 @@ header.top .tabs{padding-top:8px}
 </script>
 </head>
 <body>
-<div class="credit">Ứng dụng được phát triển bởi Thầy Đặng Cao Cường</div>
+<div class="credit">Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc</div>
 <div id="app"></div>
 <script>
 /* ===== Đọc lịch báo giảng vnEdu & tiện ích chung (không phụ thuộc giao diện) ===== */
@@ -843,9 +846,10 @@ var EX = (function () {
       '<a href="../" class="qhome" title="Quay lại trang chủ QUẢN LÝ NHÀ TRƯỜNG">‹ Trang chủ</a>' +
       '<h1>THIẾT BỊ DẠY HỌC' + (window.MTB_ENV === 'prod' ? '' : '<span class="demo">DEMO</span>') + '<small>Trường THCS Nghĩa Lộc</small></h1>' +
       '<button class="who" id="mnu" title="Tài khoản"><span class="wn">' + esc(me.hoTen) + (me.to ? '<br><span>Tổ ' + esc(toArr(me.to).join(', ')) + '</span>' : '') + '</span><span class="av">' + esc(initials(me.hoTen)) + '</span></button></div>' +
-      '<div class="hcredit">Ứng dụng được phát triển bởi Thầy Đặng Cao Cường</div></div>' +
+      '<div class="hcredit">Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc</div></div>' +
       '<nav class="tabs">' + tabs.map(function (x) { return '<button class="tab' + (x[0] === S.tab ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</nav></header>' +
-      '<div class="instc wrapc"></div><main id="v"></main>';
+      '<div class="instc wrapc"></div><main id="v"></main>' +
+      '<div class="qfoot"><a href="../" class="btn pri grow">‹ Về trang chủ</a><button type="button" class="btn grow" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">↑ Lên đầu trang</button></div>';
     $app.querySelectorAll('.tab').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; shell(); }; });
     document.getElementById('mnu').onclick = function () {
       modal('Tài khoản', '<p><b>' + esc(me.hoTen) + '</b><br><span class="mut">Tên đăng nhập: ' + esc(me.username) + '</span></p>' +
