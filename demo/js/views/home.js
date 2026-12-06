@@ -42,7 +42,7 @@ function drawHome(page, b, d) {
   page.append(hello);
 
   // Ba phân hệ của nhà trường – đăng nhập một lần dùng chung
-  const leaveHref = b.canSubmit ? '#/mine' : b.canDecide ? '#/approvals' : isManager() ? '#/school' : '#/';
+  const leaveHref = '#/leave';
   const tile = (href, emoji, title, sub, color) => {
     const el = h('a.module-tile', { href }, h('span.mt-ic', emoji), h('span.mt-tx', h('b', title), h('span', sub)), h('span.chev', icon('chev')));
     el.style.setProperty('--mt', color);
@@ -112,4 +112,28 @@ function drawHome(page, b, d) {
 
 export function roleName(r) {
   return { PRINCIPAL: 'Hiệu trưởng', VICE: 'Phó Hiệu trưởng', LEADER: 'Tổ trưởng', TEACHER: 'Giáo viên', STAFF: 'Nhân viên', ADMIN: 'Quản trị viên' }[r] || r;
+}
+
+/* Trang phân hệ Đơn xin nghỉ: gom các chức năng theo vai trò */
+export function renderLeaveHub() {
+  const b = state.boot;
+  const page = layout('Đơn xin nghỉ', { back: '#/', sub: 'Phân hệ Đơn xin nghỉ' });
+  const item = (href, emoji, title, sub) => h('a.list-item', { href },
+    h('span.mt-ic', { style: { fontSize: '22px', width: '34px', textAlign: 'center' } }, emoji),
+    h('div.grow', h('span.title', title), sub ? h('div.sub', sub) : null),
+    h('span.chev', icon('chev')));
+  const items = [];
+  if (b.canSubmit) {
+    items.push(item('#/new', '➕', 'Tạo đơn xin nghỉ', 'Soạn, ký và gửi đơn mới'));
+    items.push(item('#/mine', '📄', 'Đơn của tôi', 'Theo dõi các đơn đã gửi, bản nháp'));
+  }
+  if (b.canDecide) items.push(item('#/approvals', '✅', 'Duyệt đơn', (b.pendingCount ? b.pendingCount + ' đơn đang chờ duyệt' : 'Không có đơn đang chờ')));
+  if (isManager()) items.push(item('#/school', '🏫', 'Đơn toàn trường', 'Xem đơn nghỉ của giáo viên, nhân viên'));
+  if (isManager() || isAdmin()) items.push(item('#/reports', '📊', 'Báo cáo, thống kê', 'Tổng hợp ngày nghỉ, xuất Excel'));
+  if (has('PRINCIPAL')) items.push(item('#/delegation', '🤝', 'Ủy quyền duyệt đơn', 'Ủy quyền cho Phó Hiệu trưởng'));
+  if (b.canSubmit) items.push(item('#/signature', '✍️', 'Chữ ký của tôi', 'Chụp hoặc vẽ ảnh chữ ký'));
+  if (isAdmin()) items.push(item('#/admin', '⚙️', 'Quản trị', 'Tài khoản, tổ, điểm trường, cài đặt'));
+  page.append(items.length
+    ? h('section.card', h('div.list', items))
+    : h('div.empty', 'Tài khoản của bạn chưa có chức năng nào trong phân hệ Đơn xin nghỉ.'));
 }
