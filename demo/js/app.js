@@ -56,10 +56,13 @@ export function layout(title, opts = {}) {
   const u = state.boot && state.boot.user;
   const initials = u ? (u.fullName || '?').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(-2).map((w) => w[0]).join('').toUpperCase() : '';
   const isHome = !opts.back && opts.home;
+  // Mọi trang con đều có nút quay lại ở đầu trang và thanh Quay lại / Trang chủ ở cuối trang
+  if (!isHome && !opts.back) opts.back = '#/';
+  const goBack = () => (history.length > 1 ? history.back() : go(opts.back));
   const top = h('header.topbar' + (isHome ? '.home' : ''),
     h('div.topbar-in',
       opts.back
-        ? h('button.icon-btn', { 'aria-label': 'Quay lại', onclick: () => (history.length > 1 ? history.back() : go(opts.back)) }, icon('back'))
+        ? h('button.icon-btn', { 'aria-label': 'Quay lại', title: 'Quay lại', onclick: goBack }, icon('back'))
         : h('a.brand-logo', { href: '#/', 'aria-label': 'Trang chủ' }, h('img', { src: '/donnghi/icons/icon-192.png', alt: '', width: 36, height: 36 })),
       h('div.topbar-title',
         h('h1', title),
@@ -67,10 +70,15 @@ export function layout(title, opts = {}) {
       opts.actions || null,
       u && !opts.actions ? h('a.avatar-btn', { href: '#/profile', 'aria-label': 'Cá nhân', title: u.fullName },
         h('span.avatar-name', u.fullName), h('span.avatar', initials)) : null),
-    ENV === 'DEMO' ? null : h('div.topbar-credit', 'Ứng dụng được phát triển bởi Thầy Đặng Cao Cường'));
+    h('div.topbar-credit', 'Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc'));
   document.title = isHome ? 'Trang chủ' : title;
   const page = h('main.page' + (opts.action ? '.has-action' : ''));
   const parts = [top, page];
+  if (!isHome) {
+    parts.push(h('div.page-foot',
+      h('button.btn', { type: 'button', onclick: goBack }, icon('back'), 'Quay lại'),
+      h('a.btn.primary', { href: '#/' }, icon('home'), 'Trang chủ')));
+  }
   if (state.boot && !opts.noNav) {
     const cur = location.hash || '#/';
     const items = navItems();
