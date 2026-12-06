@@ -1,0 +1,57 @@
+{
+  "name": "Quản lý nhà trường – THCS Nghĩa Lộc",
+  "short_name": "Quản lý trường",
+  "description": "Đơn xin nghỉ, mượn thiết bị dạy học, xếp loại thi đua – Trường THCS Nghĩa Lộc",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d4ed8",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "/donnghi/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/donnghi/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/donnghi/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/donnghi/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Mượn thiết bị",
+      "url": "./thietbi/"
+    },
+    {
+      "name": "Xếp loại thi đua",
+      "url": "./xeploai/"
+    },
+    {
+      "name": "Tạo đơn xin nghỉ",
+      "url": "./#/new"
+    }
+  ]
+}
