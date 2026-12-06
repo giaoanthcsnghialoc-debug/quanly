@@ -13,7 +13,7 @@ async function header() {
     bootInfo.logo ? h('img.auth-logo', { src: bootInfo.logo, alt: 'Logo trường' }) : null,
     h('h1', 'QUẢN LÝ NHÀ TRƯỜNG'),
     h('p', bootInfo.schoolName || ''),
-    h('div.auth-credit', 'Ứng dụng được phát triển bởi Thầy Đặng Cao Cường'));
+    h('div.auth-credit', 'Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc'));
 }
 
 function deviceLabel() {
