@@ -421,3 +421,19 @@ details > summary { cursor: pointer; padding: 6px 0; }
   body.has-sidenav .page-foot { padding-bottom: 32px; }
   body.has-sidenav .page.home-dash { max-width: 1320px; }
 }
+
+/* Ba ô số liệu nhanh ở trang chủ (chỉ máy tính) */
+.home-kpis { display: none; }
+@media (min-width: 1024px) {
+  .home-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .kpi-tile { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 14px; background: #fff; border: 1px solid #eadfcd; border-left: 5px solid var(--kc); box-shadow: 0 2px 10px rgba(80, 50, 20, .07); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; min-width: 0; }
+  .kpi-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(80, 50, 20, .12); }
+  .kpi-ic { flex: none; width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-size: 1.7rem; background: color-mix(in srgb, var(--kc) 12%, #fff); }
+  .kpi-tx { display: flex; flex-direction: column; min-width: 0; }
+  .kpi-v { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--kc); }
+  .kpi-l { font-size: .9rem; font-weight: 600; color: #4a3a2a; }
+  .kpi-s { font-size: .8rem; color: #8a7560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-s:empty { display: none; }
+  [data-theme="dark"] .kpi-tile { background: var(--surface); border-color: var(--border); }
+  [data-theme="dark"] .kpi-l { color: var(--text); }
+}
