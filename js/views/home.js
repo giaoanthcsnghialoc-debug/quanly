@@ -1,4 +1,4 @@
-import { warmModules } from '../warm.js';
+import { warmModules, getStats } from '../warm.js';
 // Trang chủ theo vai trò: giáo viên, người duyệt (HT/PHT được ủy quyền), quản lý (PHT, tổ trưởng, HT), quản trị.
 import { api, apiSWR } from '../api.js';
 import { h, icon, statusBadge, fmtDays, viDateTime, SESSION_VI } from '../ui.js';
@@ -45,6 +45,7 @@ function drawHome(page, b, d) {
       h('div.stat', h('b', String(b.balance.used).replace('.', ',')), h('span', 'Đã nghỉ phép')),
       h('div.stat', h('b', String(b.balance.remaining).replace('.', ',')), h('span', 'Còn lại'))) : h('div.muted.small', (b.user.roles.map(roleName).join(' · '))));
   page.append(hello);
+  page.append(kpiRow(b, d));
 
   // Ba phân hệ của nhà trường – đăng nhập một lần dùng chung
   const leaveHref = '#/leave';
@@ -156,4 +157,54 @@ export function renderLeaveHub() {
   page.append(items.length
     ? h('section.card', h('div.list', items))
     : h('div.empty', 'Tài khoản của bạn chưa có chức năng nào trong phân hệ Đơn xin nghỉ.'));
+}
+
+
+/* ---------- Ba ô số liệu nhanh (chỉ hiện trên máy tính) ---------- */
+const SITE_XL = ['Điểm chính', 'Phân hiệu 1', 'Phân hiệu 2'];
+function kpiRow(b, d) {
+  const tile = (href, ic, color, key) => {
+    const el = h('a.kpi-tile', { href }, h('span.kpi-ic', ic), h('span.kpi-tx', h('b.kpi-v', '…'), h('span.kpi-l', 'Đang tải…'), h('span.kpi-s')));
+    el.style.setProperty('--kc', color);
+    el.dataset.k = key;
+    return el;
+  };
+  const set = (el, v, l, sub) => {
+    if (!el) return;
+    el.querySelector('.kpi-v').textContent = v;
+    el.querySelector('.kpi-l').textContent = l;
+    el.querySelector('.kpi-s').textContent = sub || '';
+  };
+  const tLeave = tile('#/leave', '📝', '#7c3aed', 'leave');
+  const tTb = tile('thietbi/', '🔬', '#0f7b4f', 'tb');
+  const tXl = tile('xeploai/', '🏆', '#b45309', 'xl');
+  // Đơn xin nghỉ: có sẵn ở trang chủ
+  if (d.decider) set(tLeave, String(d.decider.pendingCount), 'Đơn xin nghỉ chờ duyệt', d.decider.overdue ? d.decider.overdue + ' đơn chờ quá 24 giờ' : 'Bấm để xem và duyệt');
+  else if (d.manager) set(tLeave, String(d.manager.absentToday.length), 'Người nghỉ hôm nay', d.manager.upcoming.length + ' lịch nghỉ trong 7 ngày tới');
+  else if (d.mine) set(tLeave, String(d.mine.pending), 'Đơn của tôi đang chờ duyệt', 'Đã duyệt: ' + d.mine.approved + ' · Từ chối: ' + d.mine.rejected);
+  else set(tLeave, '–', 'Đơn xin nghỉ', '');
+  const tk = (String(localStorage.getItem(/\/demo(\/|$)/.test(location.pathname) ? 'qlnt_demo_token' : 'qlnt_token') || '')).slice(-12);
+  const showTb = (v) => {
+    if (!v || v.tk !== tk) return;
+    if (v.none) return set(tTb, '–', 'Mượn thiết bị dạy học', 'Chưa có hồ sơ mượn thiết bị');
+    if (v.mode === 'nv') set(tTb, String(v.today), 'Lượt mượn thiết bị hôm nay' + (v.all ? ' (toàn trường)' : ''), v.late ? v.late + ' thiết bị chưa ghi nhận trả' : 'Không có thiết bị trả muộn');
+    else set(tTb, String(v.today), 'Tiết mượn thiết bị hôm nay của tôi', 'Cả tuần: ' + v.week + ' tiết');
+  };
+  const showXl = (v) => {
+    if (!v || v.tk !== tk) return;
+    if (v.week === null || v.week === undefined) return set(tXl, '–', 'Xếp loại thi đua', 'Chưa có điểm tuần nào');
+    const medal = ['🥇', '🥈', '🥉'];
+    set(tXl, 'Tuần ' + v.week, 'Đã nhập điểm ' + v.done + '/' + v.total + ' lớp' + (v.scope !== 'all' && SITE_XL[v.scope] ? ' – ' + SITE_XL[v.scope] : ''),
+      (v.top || []).map((r, i) => medal[i] + ' ' + r.name + ' (' + String(r.total).replace('.', ',') + ')').join('   '));
+  };
+  const st = getStats();
+  showTb(st.tb); showXl(st.xl);
+  const onStats = (e) => {
+    if (!row.isConnected) return window.removeEventListener('qlnt-stats', onStats);
+    if (e.detail.key === 'tb') showTb(e.detail.val);
+    if (e.detail.key === 'xl') showXl(e.detail.val);
+  };
+  window.addEventListener('qlnt-stats', onStats);
+  const row = h('section.home-kpis', tLeave, tTb, tXl);
+  return row;
 }
