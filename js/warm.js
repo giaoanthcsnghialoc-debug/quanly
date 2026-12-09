@@ -31,19 +31,48 @@ function defaultWeek(today) {
 }
 
 let started = false;
+const DESK = () => { try { return window.matchMedia('(min-width:1024px)').matches; } catch (e) { return false; } };
+
+/* Số liệu nhanh cho trang chủ (chỉ máy tính): lưu lại để lần sau hiện ngay, báo cho trang chủ qua sự kiện 'qlnt-stats' */
+export function getStats() { try { return JSON.parse(localStorage.getItem('qlnt_stats:' + EK) || '{}'); } catch (e) { return {}; } }
+function putStats(key, val) {
+  const all = getStats(); all[key] = Object.assign({ at: Date.now(), tk: (auth.token || '').slice(-12) }, val);
+  try { localStorage.setItem('qlnt_stats:' + EK, JSON.stringify(all)); } catch (e) { /* bỏ qua */ }
+  try { window.dispatchEvent(new CustomEvent('qlnt-stats', { detail: { key, val: all[key] } })); } catch (e) { /* bỏ qua */ }
+}
+
 export function warmModules() {
   const token = auth.token, u = URLS[ENV];
   if (!token || !u || started) return;
   started = true;
   const tk = token.slice(-12);
+  const desk = DESK();
   // 'warm': máy chủ chỉ trả dữ liệu khi thầy cô đã có hồ sơ Mượn thiết bị (không tự tạo hồ sơ)
   post(u.tb, { action: 'warm', token }).then(j => {
-    if (!j || !j.ok || j.none) return;
+    if (!j || !j.ok || j.none) { if (desk) putStats('tb', { none: true }); return; }
     save('mtb_boot', { at: Date.now(), tk, j });
+    const roles = String((j.me && j.me.vaiTro) || '').split(',');
+    const staff = roles.indexOf('ADMIN') >= 0 || roles.indexOf('TONGHOP') >= 0 || roles.indexOf('NVTB') >= 0;
     const tuanBD = defaultWeek(j.today);
     if (tuanBD && j.hayDung !== undefined) {   // chỉ giáo viên mới có phiếu báo mượn tuần
-      post(u.tb, { action: 'myWeek', token, tuanBD }).then(w => { if (w && w.ok) save('mtb_week', { at: Date.now(), tk, tuanBD, j: w }); }).catch(() => {});
+      post(u.tb, { action: 'myWeek', token, tuanBD }).then(w => {
+        if (!w || !w.ok) return;
+        save('mtb_week', { at: Date.now(), tk, tuanBD, j: w });
+        if (desk && !staff) {
+          const items = w.items || [];
+          putStats('tb', { mode: 'gv', today: items.filter(it => it.ngay === j.today).length, week: items.length });
+        }
+      }).catch(() => {});
+    }
+    if (desk && staff) {
+      const sites = (roles.indexOf('ADMIN') >= 0 || roles.indexOf('TONGHOP') >= 0) ? ['DC', 'PH1', 'PH2'] : String((j.me && j.me.diemTruong) || '').split(',').filter(Boolean);
+      Promise.all(sites.map(site => post(u.tb, { action: 'siteDay', token, site, ngay: j.today }).catch(() => null))).then(rs => {
+        let n = 0, late = 0;
+        rs.forEach(r => { if (r && r.ok) { n += (r.items || []).length; late += (r.chuaTra || []).length; } });
+        putStats('tb', { mode: 'nv', today: n, late, all: sites.length === 3 });
+      });
     }
   }).catch(() => {});
-  post(u.xl, { action: 'warm', token }).catch(() => {});
+  if (desk) post(u.xl, { action: 'stats', token }).then(r => { if (r && r.ok) putStats('xl', r); }).catch(() => {});
+  else post(u.xl, { action: 'warm', token }).catch(() => {});
 }
