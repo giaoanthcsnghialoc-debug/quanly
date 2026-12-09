@@ -1,0 +1,30 @@
+/* Menu dọc bên trái + khung chung trên máy tính – QUẢN LÝ NHÀ TRƯỜNG
+ * Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc */
+.sidenav{display:none}
+.qlnt-slogan{display:none}
+@media (min-width:1024px){
+  body.has-sidenav{padding-left:264px}
+  .sidenav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:264px;z-index:40;overflow-y:auto;color:#fff;background-color:#7a4f2c;background-image:radial-gradient(ellipse 120px 14px at 18% 38%,rgba(60,30,10,.35),transparent 70%),radial-gradient(ellipse 90px 10px at 72% 66%,rgba(60,30,10,.3),transparent 70%),repeating-linear-gradient(176deg,rgba(255,220,170,0) 0px,rgba(255,220,170,.07) 2px,rgba(255,220,170,0) 5px,rgba(60,30,10,.1) 9px,rgba(255,220,170,0) 13px),repeating-linear-gradient(183deg,rgba(40,20,5,0) 0px,rgba(40,20,5,.14) 1px,rgba(40,20,5,0) 3px,rgba(40,20,5,0) 22px),repeating-linear-gradient(179deg,rgba(255,230,190,0) 0px,rgba(255,230,190,.05) 6px,rgba(255,230,190,0) 14px,rgba(50,25,8,.08) 30px,rgba(255,230,190,0) 41px),linear-gradient(90deg,#5e3a1f 0%,#7d522d 35%,#8f6236 60%,#a0703f 100%);box-shadow:3px 0 16px rgba(40,20,5,.32);font-family:inherit}
+  .sidenav a{color:inherit;text-decoration:none}
+  .sn-brand{display:flex;gap:11px;align-items:center;padding:20px 18px 16px;border-bottom:1px solid rgba(255,220,170,.25)}
+  .sn-logo{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(30,12,0,.4)}
+  .sn-logo img{width:38px;height:38px;border-radius:9px}
+  .sn-brand b{display:block;color:#fcd34d;font-size:1.02rem;font-weight:800;line-height:1.2;text-shadow:0 1px 0 #7a4a12,0 2px 4px rgba(30,12,0,.6)}
+  .sn-brand span{font-size:.78rem;opacity:.92}
+  .sn-menu{flex:1;display:flex;flex-direction:column;gap:3px;padding:12px 10px}
+  .sn-h{font-size:.68rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,230,190,.72);padding:12px 12px 4px}
+  .sn-i{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;font-weight:600;font-size:.94rem;transition:background .15s}
+  .sn-i:hover{background:rgba(255,255,255,.12)}
+  .sn-i.on{background:rgba(252,211,77,.2);box-shadow:inset 3px 0 0 #fcd34d;color:#fcd34d}
+  .sn-ic{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.14);font-size:1.02rem}
+  .sn-tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sn-bd{flex:none;background:#ef4444;color:#fff;font-size:.72rem;font-weight:700;border-radius:9px;padding:0 7px;line-height:18px}
+  .sn-credit{font-size:.72rem;line-height:1.45;color:#fcd34d;text-align:center;padding:10px 16px 12px;text-shadow:0 1px 2px rgba(30,12,0,.5)}
+  .sn-user{display:flex;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid rgba(255,220,170,.25)}
+  .sn-user:hover{background:rgba(255,255,255,.08)}
+  .sn-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fcd34d;color:#5e3a1f;font-weight:800;font-size:.85rem}
+  .sn-ut{min-width:0} .sn-ut b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sn-ut small{display:block;font-size:.74rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.has-sidenav .bottom-nav{display:none!important}
+  /* Khẩu hiệu ở giữa đầu trang (dùng chung) */
+  .qlnt-slogan{display:block;flex:1;min-width:0;text-align:center;font-size:1.32rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(180deg,#a0621c,#6b3f12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 3px rgba(110,60,10,.28))}
+}

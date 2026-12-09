@@ -396,3 +396,28 @@ details > summary { cursor: pointer; padding: 6px 0; }
   body { background-color: #efe4d2; background-image: radial-gradient(rgba(120, 80, 40, .06) 1px, transparent 1.5px), linear-gradient(180deg, #eadcc6, #f3eadc 50%, #efe5d5); background-size: 18px 18px, 100% 100%; background-attachment: fixed; }
   [data-theme="dark"] body { background: var(--bg); }
 }
+
+/* ===== Kiểu "bảng điều khiển": có menu dọc bên trái (máy tính) – đầu trang sáng, khẩu hiệu lớn ở giữa ===== */
+@media (min-width: 1024px) {
+  body.has-sidenav .topbar, body.has-sidenav .topbar.home { background: rgba(255, 250, 242, .94); background-image: none; color: #4a2e17; box-shadow: 0 1px 0 rgba(120, 80, 40, .18), 0 4px 14px rgba(80, 50, 20, .06); backdrop-filter: blur(6px); padding: 12px 28px 8px; }
+  body.has-sidenav .topbar .brand-logo { display: none; }
+  body.has-sidenav .topbar h1, body.has-sidenav .topbar.home h1 { color: #5e3a1f; text-shadow: none; font-size: 1.2rem; -webkit-line-clamp: 1; }
+  body.has-sidenav .topbar-sub { color: #8a6a4a; opacity: 1; }
+  body.has-sidenav .topbar .icon-btn { color: #5e3a1f; }
+  body.has-sidenav .topbar .icon-btn:hover { background: rgba(120, 80, 40, .1); }
+  body.has-sidenav .topbar-title { flex: none; max-width: 30%; }
+  body.has-sidenav .topbar-in, body.has-sidenav .topbar-credit, body.has-sidenav .topbar.home .topbar-in, body.has-sidenav .topbar.home .topbar-credit { max-width: none; }
+  body.has-sidenav .topbar-mid { display: flex; }
+  body.has-sidenav .topbar.home .tm-slogan, body.has-sidenav .tm-slogan { font-size: 1.32rem; font-weight: 800; letter-spacing: .12em; text-shadow: none; background: linear-gradient(180deg, #a0621c, #6b3f12); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 3px rgba(110, 60, 10, .28)); }
+  body.has-sidenav .topbar.home .tm-time, body.has-sidenav .tm-time { background: #fff; border: 1px solid #e3d5bf; color: #4a2e17; }
+  body.has-sidenav .tm-sep { background: #d9c6a8; }
+  body.has-sidenav .avatar-btn { color: #4a2e17; }
+  body.has-sidenav .avatar-btn:hover { background: rgba(120, 80, 40, .08); }
+  body.has-sidenav .avatar { background: #7a4f2c; color: #fcd34d; box-shadow: none; }
+  body.has-sidenav .topbar-credit, body.has-sidenav .topbar.home .topbar-credit { color: #8a5a2b; text-shadow: none; border-top: 1px solid rgba(120, 80, 40, .15); font-size: .8rem; margin-top: 8px; }
+  body.has-sidenav .top-logout { background: #fff !important; color: #7a4f2c !important; border-color: #d9c6a8 !important; }
+  body.has-sidenav .page, body.has-sidenav .page-foot { max-width: 1240px; }
+  body.has-sidenav .page:not(.no-nav) { padding-bottom: 40px; }
+  body.has-sidenav .page-foot { padding-bottom: 32px; }
+  body.has-sidenav .page.home-dash { max-width: 1320px; }
+}
