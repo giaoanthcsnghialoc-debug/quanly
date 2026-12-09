@@ -52,6 +52,24 @@ function navItems() {
  * Dựng một trang: tiêu đề, nút quay lại (tùy chọn), nội dung, thanh dưới.
  * Trả về phần tử .page để view đổ nội dung vào.
  */
+/* Giữa thanh tiêu đề trang chủ (chỉ máy tính): khẩu hiệu + ngày giờ, tự cập nhật */
+function topbarMid() {
+  const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const p2 = (n) => String(n).padStart(2, '0');
+  const clock = h('b.tm-clock'), date = h('span.tm-date');
+  const tick = () => {
+    const d = new Date();
+    clock.textContent = p2(d.getHours()) + ':' + p2(d.getMinutes());
+    date.textContent = THU[d.getDay()] + ', ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+  };
+  tick();
+  const box = h('div.topbar-mid',
+    h('div.tm-slogan', 'Kỷ cương – Tình thương – Trách nhiệm'),
+    h('div.tm-time', h('span.tm-ic', '🕒'), clock, h('span.tm-sep'), date));
+  const t = setInterval(() => { if (!box.isConnected) return clearInterval(t); tick(); }, 20000);
+  return box;
+}
+
 export function layout(title, opts = {}) {
   const u = state.boot && state.boot.user;
   const initials = u ? (u.fullName || '?').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(-2).map((w) => w[0]).join('').toUpperCase() : '';
@@ -67,6 +85,7 @@ export function layout(title, opts = {}) {
       h('div.topbar-title',
         h('h1', title),
         h('div.topbar-sub', opts.sub || (isHome ? 'Trường THCS Nghĩa Lộc' : (state.boot && state.boot.settings.SCHOOL_NAME) || ''))),
+      isHome ? topbarMid() : null,
       opts.actions || null,
       u && !opts.actions ? h('a.avatar-btn', { href: '#/profile', 'aria-label': 'Cá nhân', title: u.fullName },
         h('span.avatar-name', u.fullName), h('span.avatar', initials)) : null),
