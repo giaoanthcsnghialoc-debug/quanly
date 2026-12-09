@@ -174,6 +174,8 @@ header.top .tabs{padding-top:8px}
   window.MTB_API_URL = 'https://script.google.com/macros/s/AKfycbxmH6RXPxzPzteumirrRbOk7uvea4Gh-UpxRhu9gDC60JdidIIFONIvhsb7A8OLMA/exec';
   window.MTB_ENV = 'prod';   // 'demo' hoặc 'prod'
 </script>
+<link rel="stylesheet" href="../css/sidenav.css">
+<script src="../js/sidenav.js"></script>
 <style id="qlnt-theme">
 /* Giao diện thống nhất QUẢN LÝ NHÀ TRƯỜNG trên máy tính: thanh gỗ óc chó, nền giấy da, rộng hơn */
 @media (min-width:1024px){
@@ -186,6 +188,16 @@ header.top .tabs{padding-top:8px}
   .bar,.tabs,main,.sticky .in,.qfoot,.hcredit,.wrapc{max-width:1240px}
   main{padding-left:24px;padding-right:24px}
   .tab{background:#f3ece1}
+  /* Kiểu bảng điều khiển: có menu dọc bên trái → đầu trang sáng, khẩu hiệu lớn ở giữa */
+  body.has-sidenav .hbar{background:rgba(255,250,242,.95)!important;background-image:none!important;color:#4a2e17;box-shadow:0 1px 0 rgba(120,80,40,.18)}
+  body.has-sidenav .bar h1{flex:none;color:#5e3a1f;text-shadow:none}
+  body.has-sidenav .bar h1 small{color:#8a6a4a}
+  body.has-sidenav .hcredit{color:#8a5a2b;border-top-color:rgba(120,80,40,.15);font-size:13px}
+  body.has-sidenav .qhome{background:#fff!important;color:#7a4f2c!important;border-color:#d9c6a8!important}
+  body.has-sidenav .who{color:#4a2e17}
+  body.has-sidenav .who .wn span{color:#8a6a4a}
+  body.has-sidenav .av{background:#7a4f2c!important;color:#fcd34d!important}
+  body.has-sidenav .sticky{left:264px}
 }
 </style>
 </head>
@@ -859,11 +871,13 @@ var EX = (function () {
       '<header class="top"><div class="hbar"><div class="bar">' +
       '<a href="../" class="qhome" title="Quay lại trang chủ QUẢN LÝ NHÀ TRƯỜNG">‹ Trang chủ</a>' +
       '<h1>THIẾT BỊ DẠY HỌC' + (window.MTB_ENV === 'prod' ? '' : '<span class="demo">DEMO</span>') + '<small>Trường THCS Nghĩa Lộc</small></h1>' +
+      '<div class="qlnt-slogan">Kỷ cương – Tình thương – Trách nhiệm</div>' +
       '<button class="who" id="mnu" title="Tài khoản"><span class="wn">' + esc(me.hoTen) + (me.to ? '<br><span>Tổ ' + esc(toArr(me.to).join(', ')) + '</span>' : '') + '</span><span class="av">' + esc(initials(me.hoTen)) + '</span></button></div>' +
       '<div class="hcredit">Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc</div></div>' +
       '<nav class="tabs">' + tabs.map(function (x) { return '<button class="tab' + (x[0] === S.tab ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</nav></header>' +
       '<div class="instc wrapc"></div><main id="v"></main>' +
       '<div class="qfoot"><a href="../" class="btn pri grow">‹ Về trang chủ</a><button type="button" class="btn grow" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">↑ Lên đầu trang</button></div>';
+    try { if (window.QLNTSide) window.QLNTSide.mount({ active: 'thietbi', base: '../', name: me.hoTen }); } catch (e) { }
     $app.querySelectorAll('.tab').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; shell(); }; });
     document.getElementById('mnu').onclick = function () {
       modal('Tài khoản', '<p><b>' + esc(me.hoTen) + '</b><br><span class="mut">Tên đăng nhập: ' + esc(me.username) + '</span></p>' +
