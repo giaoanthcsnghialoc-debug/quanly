@@ -1,3 +1,4 @@
+import { warmModules } from '../warm.js';
 // Trang chủ theo vai trò: giáo viên, người duyệt (HT/PHT được ủy quyền), quản lý (PHT, tổ trưởng, HT), quản trị.
 import { api, apiSWR } from '../api.js';
 import { h, icon, statusBadge, fmtDays, viDateTime, SESSION_VI } from '../ui.js';
@@ -17,6 +18,7 @@ export function leaveRow(l, extra) {
 }
 
 export async function render() {
+  setTimeout(warmModules, 300);
   const b = state.boot;
   const page = layout('QUẢN LÝ NHÀ TRƯỜNG', { home: true });
   page.append(h('div.splash', h('div.spinner')));
