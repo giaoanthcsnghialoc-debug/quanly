@@ -341,3 +341,22 @@ details > summary { cursor: pointer; padding: 6px 0; }
   .quick-link .days-pill { font-size: .75rem; padding: 0 7px; }
 }
 @media (min-width: 1024px) { .quick-grid > .quick-link:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; } }
+
+/* Ba ô phân hệ: mỗi ô một màu nổi bật (chỉ máy tính) */
+@media (min-width: 1024px) {
+  .home-dash .module-tile { position: relative; overflow: hidden; border: 0; border-left: 0; color: #fff; background: linear-gradient(135deg, var(--mt) 0%, color-mix(in srgb, var(--mt) 72%, #000) 100%); box-shadow: 0 8px 22px color-mix(in srgb, var(--mt) 35%, transparent); min-height: 128px; padding: 22px 24px; }
+  .home-dash .module-tile::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, .12); pointer-events: none; }
+  .home-dash .module-tile::before { content: ''; position: absolute; right: 40px; bottom: -60px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, .08); pointer-events: none; }
+  .home-dash .module-tile .mt-ic { background: rgba(255, 255, 255, .95); box-shadow: 0 4px 12px rgba(0, 0, 0, .15); width: 64px; height: 64px; font-size: 2.4rem; border-radius: 16px; }
+  .home-dash .module-tile .mt-tx b { color: #fff; font-size: 1.32rem; font-weight: 800; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+  .home-dash .module-tile .mt-tx span { color: rgba(255, 255, 255, .92); font-size: .95rem; margin-top: 2px; }
+  .home-dash .module-tile .chev { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .22); color: #fff; transition: background .15s, transform .15s; }
+  .home-dash .module-tile .chev svg { width: 20px; height: 20px; }
+  .home-dash .module-tile:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--mt) 45%, transparent); }
+  .home-dash .module-tile:hover .chev { background: rgba(255, 255, 255, .35); transform: translateX(3px); }
+}
+@media (min-width: 1024px) {
+  .home-dash .module-tile { padding: 20px 18px 20px 20px; gap: 14px; }
+  .home-dash .module-tile .mt-tx b { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-dash .module-tile .mt-tx span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
