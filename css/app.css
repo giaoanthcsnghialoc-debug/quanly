@@ -321,3 +321,23 @@ details > summary { cursor: pointer; padding: 6px 0; }
   .home-cols > .home-col + .home-col { margin-top: 0; }
   .home-cols.one { grid-template-columns: 1fr; }
 }
+
+/* Thẻ "Hôm nay & lối tắt" (chỉ máy tính) + tiêu đề Phân hệ ở giữa */
+.home-quick { display: none; }
+@media (min-width: 1024px) {
+  .home-dash .modules-h { display: flex; align-items: center; gap: 14px; justify-content: center; text-align: center; margin: 10px 0 2px; font-size: .95rem; letter-spacing: .12em; color: var(--primary); }
+  .home-dash .modules-h::before, .home-dash .modules-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent); }
+  .home-quick { display: block; padding: 0; overflow: hidden; }
+  .hq-date { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 18px; background: linear-gradient(135deg, #eff5ff, #f8fbff); border-bottom: 1px solid var(--border); }
+  [data-theme="dark"] .hq-date { background: var(--surface-2); }
+  .hq-day { font-weight: 700; color: var(--primary); }
+  .hq-date b { font-size: 1.05rem; color: var(--text); }
+  .hq-title { padding: 12px 18px 4px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px 14px 14px; }
+  .quick-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text); text-decoration: none; font-size: .92rem; font-weight: 600; transition: background .15s, transform .15s; }
+  .quick-link:hover { background: var(--primary-soft); transform: translateY(-1px); }
+  .quick-link .ql-ic { font-size: 1.2rem; }
+  .quick-link .ql-tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quick-link .days-pill { font-size: .75rem; padding: 0 7px; }
+}
+@media (min-width: 1024px) { .quick-grid > .quick-link:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; } }
