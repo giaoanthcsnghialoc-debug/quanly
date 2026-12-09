@@ -30,6 +30,9 @@ function drawHome(page, b, d) {
   if (d.decider) b.pendingCount = d.decider.pendingCount;
   updateBadges();
   page.replaceChildren();
+  page.classList.add('home-dash');
+  // Máy tính: chia 2 cột (cột chính: đơn từ; cột phụ: quản lý, quản trị). Điện thoại: xếp dọc như cũ.
+  const colMain = h('div.home-col.home-main'), colSide = h('div.home-col.home-side');
   const inst = installCard();
   if (inst) page.append(inst);
   if (b.canSubmit && !b.user.campusIds.length) page.append(h('a.card.alert.warn', { href: '#/profile', style: { display: 'block' } }, h('b', 'Chọn điểm trường công tác'), h('div.tiny', 'Bạn chưa chọn điểm trường nên chưa tạo được đơn. Chạm để vào Cá nhân → Công tác.')));
@@ -73,19 +76,19 @@ function drawHome(page, b, d) {
       d.decider.overdue ? h('div.alert.warn', d.decider.overdue + ' đơn đã chờ quá 24 giờ.') : null);
     if (d.decider.pending.length) c.append(h('div.list', { style: { marginTop: '10px' } }, d.decider.pending.map((l) => leaveRow(l, 'waiting'))));
     else c.append(h('div.empty', 'Không có đơn nào đang chờ.'));
-    page.append(c);
+    colMain.append(c);
   }
 
   // Giáo viên
   if (b.canSubmit) {
-    page.append(h('a.btn.primary.block', { href: '#/new' }, icon('plus'), 'Tạo đơn xin nghỉ'));
+    colMain.append(h('a.btn.primary.block', { href: '#/new' }, icon('plus'), 'Tạo đơn xin nghỉ'));
     const m = d.mine;
     const todo = [];
     if (m.needChanges) todo.push(h('a.alert.purple', { href: '#/mine', style: { display: 'block', textDecoration: 'none' } }, m.needChanges + ' đơn cần bổ sung theo yêu cầu của Hiệu trưởng.'));
     if (m.waitSign) todo.push(h('a.alert.info', { href: '#/mine', style: { display: 'block', textDecoration: 'none' } }, m.waitSign + ' đơn chưa chèn chữ ký nên chưa được gửi đi.'));
     if (m.draft) todo.push(h('a.alert.info', { href: '#/mine', style: { display: 'block', textDecoration: 'none' } }, m.draft + ' bản nháp chưa gửi.'));
-    todo.forEach((t) => page.append(t));
-    page.append(h('section.card',
+    todo.forEach((t) => colMain.append(t));
+    colMain.append(h('section.card',
       h('h2', 'Đơn của tôi'),
       h('div.stats', h('div.stat', h('b', String(m.pending)), h('span', 'Chờ duyệt')), h('div.stat', h('b', String(m.approved)), h('span', 'Đã duyệt')), h('div.stat', h('b', String(m.rejected)), h('span', 'Từ chối'))),
       m.upcoming.length ? [h('h3', { style: { margin: '14px 0 8px' } }, 'Lịch nghỉ sắp tới'), h('div.list', m.upcoming.map((l) => leaveRow(l, 'mine')))] : null));
@@ -94,22 +97,24 @@ function drawHome(page, b, d) {
   // Quản lý
   if (d.manager) {
     const mg = d.manager;
-    page.append(h('section.card',
+    colSide.append(h('section.card',
       h('div.card-title', h('h2', 'Nghỉ hôm nay'), h('span.days-pill', String(mg.absentToday.length) + ' người')),
       mg.byCampusToday.length ? h('div.chips', { style: { marginBottom: '10px' } }, mg.byCampusToday.map((c) => h('span.chip', c.name + ': ' + c.count))) : null,
       mg.absentToday.length ? h('div.list', mg.absentToday.map((l) => leaveRow(l, 'today'))) : h('div.empty', 'Hôm nay không có ai nghỉ.')));
-    page.append(h('section.card',
+    colSide.append(h('section.card',
       h('h2', '7 ngày tới'),
       mg.upcoming.length ? h('div.list', mg.upcoming.map((l) => leaveRow(l))) : h('div.empty', 'Chưa có lịch nghỉ.')));
   }
 
   if (isAdmin()) {
-    page.append(h('a.list-item.card.tight', { href: '#/admin' }, icon('settings'), h('div.grow', h('div.title', 'Quản trị hệ thống'), h('div.sub', 'Tài khoản, tổ, điểm trường, quỹ phép, cấu hình')), h('span.chev', icon('chev'))));
+    colSide.append(h('a.list-item.card.tight', { href: '#/admin' }, icon('settings'), h('div.grow', h('div.title', 'Quản trị hệ thống'), h('div.sub', 'Tài khoản, tổ, điểm trường, quỹ phép, cấu hình')), h('span.chev', icon('chev'))));
   }
   if (has('PRINCIPAL')) {
-    page.append(h('a.list-item.card.tight', { href: '#/delegation' }, icon('shield'), h('div.grow', h('div.title', 'Ủy quyền duyệt đơn'), h('div.sub', 'Ủy quyền tạm thời cho Phó Hiệu trưởng')), h('span.chev', icon('chev'))));
+    colSide.append(h('a.list-item.card.tight', { href: '#/delegation' }, icon('shield'), h('div.grow', h('div.title', 'Ủy quyền duyệt đơn'), h('div.sub', 'Ủy quyền tạm thời cho Phó Hiệu trưởng')), h('span.chev', icon('chev'))));
   }
-  if (!b.canSubmit && !isManager() && !isAdmin()) page.append(h('div.empty', 'Tài khoản chưa được gán vai trò.'));
+  if (!b.canSubmit && !isManager() && !isAdmin()) colMain.append(h('div.empty', 'Tài khoản chưa được gán vai trò.'));
+  const cols = [colMain, colSide].filter((c) => c.childNodes.length);
+  page.append(h('div.home-cols' + (cols.length < 2 ? '.one' : ''), cols));
 }
 
 export function roleName(r) {
