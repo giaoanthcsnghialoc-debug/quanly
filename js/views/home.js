@@ -113,6 +113,19 @@ function drawHome(page, b, d) {
     colSide.append(h('a.list-item.card.tight', { href: '#/delegation' }, icon('shield'), h('div.grow', h('div.title', 'Ủy quyền duyệt đơn'), h('div.sub', 'Ủy quyền tạm thời cho Phó Hiệu trưởng')), h('span.chev', icon('chev'))));
   }
   if (!b.canSubmit && !isManager() && !isAdmin()) colMain.append(h('div.empty', 'Tài khoản chưa được gán vai trò.'));
+
+  // Thẻ "Hôm nay & lối tắt" – chỉ hiện trên máy tính cho đỡ trống cột phải
+  const now = new Date();
+  const thu = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][now.getDay()];
+  const dd = String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + now.getFullYear();
+  const q = (href, emoji, title, extra) => h('a.quick-link', { href }, h('span.ql-ic', emoji), h('span.ql-tx', title), extra || null);
+  const links = [q('#/notifications', '🔔', 'Thông báo', b.unread ? h('span.days-pill', String(b.unread)) : null)];
+  if (b.canSubmit) links.push(q('#/mine', '📄', 'Đơn của tôi'), q('#/signature', '✍️', 'Chữ ký của tôi'));
+  links.push(q('#/profile', '👤', 'Thông tin cá nhân'), q('cai-dat.html', '💻', 'Cài phần mềm'));
+  colSide.append(h('section.card.home-quick',
+    h('div.hq-date', h('span.hq-day', thu), h('b', dd)),
+    h('div.hq-title', 'Lối tắt'),
+    h('div.quick-grid', links)));
   const cols = [colMain, colSide].filter((c) => c.childNodes.length);
   page.append(h('div.home-cols' + (cols.length < 2 ? '.one' : ''), cols));
 }
