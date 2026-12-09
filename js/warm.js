@@ -41,6 +41,9 @@ function putStats(key, val) {
   try { window.dispatchEvent(new CustomEvent('qlnt-stats', { detail: { key, val: all[key] } })); } catch (e) { /* bỏ qua */ }
 }
 
+const ok = (it) => it && it.trangThai !== 'TU_CHOI' && it.trangThai !== 'HUY';
+const row = (it) => ({ t: (it.tenTB || 'Thiết bị') + (Number(it.soLuong) > 1 ? ' ×' + it.soLuong : ''), d: [it.hoTen, it.lop, (it.buoi || '') + (it.tiet ? ' tiết ' + it.tiet : '')].filter(Boolean).join(' · ') });
+
 export function warmModules() {
   const token = auth.token, u = URLS[ENV];
   if (!token || !u || started) return;
@@ -59,17 +62,19 @@ export function warmModules() {
         if (!w || !w.ok) return;
         save('mtb_week', { at: Date.now(), tk, tuanBD, j: w });
         if (desk && !staff) {
-          const items = w.items || [];
-          putStats('tb', { mode: 'gv', today: items.filter(it => it.ngay === j.today).length, week: items.length });
+          const items = (w.items || []).filter(ok);
+          const td = items.filter(it => it.ngay === j.today);
+          putStats('tb', { mode: 'gv', today: td.length, week: items.length, list: td.slice(0, 6).map(row) });
         }
       }).catch(() => {});
     }
     if (desk && staff) {
       const sites = (roles.indexOf('ADMIN') >= 0 || roles.indexOf('TONGHOP') >= 0) ? ['DC', 'PH1', 'PH2'] : String((j.me && j.me.diemTruong) || '').split(',').filter(Boolean);
       Promise.all(sites.map(site => post(u.tb, { action: 'siteDay', token, site, ngay: j.today }).catch(() => null))).then(rs => {
-        let n = 0, late = 0;
-        rs.forEach(r => { if (r && r.ok) { n += (r.items || []).length; late += (r.chuaTra || []).length; } });
-        putStats('tb', { mode: 'nv', today: n, late, all: sites.length === 3 });
+        let n = 0, late = 0, list = [];
+        rs.forEach(r => { if (r && r.ok) { const it = (r.items || []).filter(ok); n += it.length; late += (r.chuaTra || []).length; list = list.concat(it); } });
+        list.sort((a, b) => ((a.buoi === 'Sáng' ? 1 : 2) * 100 + Number(a.tiet || 0)) - ((b.buoi === 'Sáng' ? 1 : 2) * 100 + Number(b.tiet || 0)));
+        putStats('tb', { mode: 'nv', today: n, late, all: sites.length === 3, list: list.slice(0, 6).map(row) });
       });
     }
   }).catch(() => {});
