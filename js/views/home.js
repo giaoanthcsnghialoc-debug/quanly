@@ -2,7 +2,7 @@ import { warmModules, getStats } from '../warm.js';
 // Trang chủ theo vai trò: giáo viên, người duyệt (HT/PHT được ủy quyền), quản lý (PHT, tổ trưởng, HT), quản trị.
 import { api, apiSWR } from '../api.js';
 import { h, icon, statusBadge, fmtDays, viDateTime, SESSION_VI } from '../ui.js';
-import { state, layout, isManager, isAdmin, has, updateBadges } from '../app.js';
+import { state, layout, isManager, isAdmin, has, updateBadges, go } from '../app.js';
 import { installCard } from '../install.js';
 
 export function leaveRow(l, extra) {
@@ -44,8 +44,11 @@ function drawHome(page, b, d) {
       h('div.stat', h('b', String(b.balance.granted).replace('.', ',')), h('span', 'Phép năm được cấp')),
       h('div.stat', h('b', String(b.balance.used).replace('.', ',')), h('span', 'Đã nghỉ phép')),
       h('div.stat', h('b', String(b.balance.remaining).replace('.', ',')), h('span', 'Còn lại'))) : h('div.muted.small', (b.user.roles.map(roleName).join(' · '))));
-  page.append(hello);
+  hello.classList.add('mob-only');
+  page.append(dashHead(b));
   page.append(kpiRow(b, d));
+  page.append(dashGrid(b, d));
+  page.append(hello);
 
   // Ba phân hệ của nhà trường – đăng nhập một lần dùng chung
   const leaveHref = '#/leave';
@@ -54,7 +57,7 @@ function drawHome(page, b, d) {
     el.style.setProperty('--mt', color);
     return el;
   };
-  page.append(h('section.modules',
+  page.append(h('section.modules.mob-only',
     h('h2.modules-h', 'Phân hệ'),
     tile(leaveHref, '📝', 'Đơn xin nghỉ', 'Tạo, ký, duyệt đơn xin nghỉ', '#7c3aed'),
     tile('thietbi/', '🔬', 'Mượn thiết bị dạy học', 'Báo mượn, giao – trả, sổ mượn', '#0f7b4f'),
@@ -128,7 +131,7 @@ function drawHome(page, b, d) {
     h('div.hq-title', 'Lối tắt'),
     h('div.quick-grid', links)));
   const cols = [colMain, colSide].filter((c) => c.childNodes.length);
-  page.append(h('div.home-cols' + (cols.length < 2 ? '.one' : ''), cols));
+  page.append(h('div.home-cols.mob-only' + (cols.length < 2 ? '.one' : ''), cols));
 }
 
 export function roleName(r) {
@@ -207,4 +210,89 @@ function kpiRow(b, d) {
   window.addEventListener('qlnt-stats', onStats);
   const row = h('section.home-kpis', tLeave, tTb, tXl);
   return row;
+}
+
+
+/* ---------- Trang chủ kiểu bảng điều khiển (chỉ máy tính, khi có menu dọc) ---------- */
+const isDesk = () => { try { return window.matchMedia('(min-width:1024px)').matches; } catch (e) { return false; } };
+function dashHead(b) {
+  const u = b.user, bal = b.canSubmit && b.balance;
+  const fmt = (v) => String(v).replace('.', ',');
+  return h('div.dash-head.dash-only',
+    h('div.dh-l',
+      h('div.dh-crumb', 'Trang chủ'),
+      h('h1.dh-hi', 'Xin chào, ' + u.fullName + ' 👋'),
+      bal ? h('div.dh-sub', 'Phép năm: được cấp ' + fmt(bal.granted) + ' ngày · đã nghỉ ' + fmt(bal.used) + ' · còn lại ', h('b', fmt(bal.remaining) + ' ngày'))
+        : h('div.dh-sub', (u.roles || []).map(roleName).join(' · '))),
+    b.canSubmit ? h('a.btn.primary.dh-new', { href: '#/new' }, icon('plus'), 'Tạo đơn xin nghỉ') : null);
+}
+
+function dcard(title, href, linkText, body) {
+  return h('section.dcard',
+    h('div.dcard-h', h('h2', title), href ? h('a.dcard-more', { href }, (linkText || 'Xem tất cả') + ' ›') : null),
+    h('div.dcard-b', body));
+}
+const drow = (main, side, href, extra) => h(href ? 'a.drow' : 'div.drow', href ? { href } : {}, h('span.drow-m', main), side != null ? h('span.drow-s', side) : null, extra || null);
+const dempty = (t) => h('div.dempty', t);
+
+function dashGrid(b, d) {
+  // Ô 1: đơn xin nghỉ theo vai trò
+  let c1;
+  if (d.decider) {
+    const list = d.decider.pending.slice(0, 5);
+    c1 = dcard('Đơn chờ duyệt', '#/approvals', 'Duyệt đơn', list.length ? h('div.list', list.map((l) => leaveRow(l, 'waiting'))) : dempty('Không có đơn nào đang chờ duyệt.'));
+  } else if (d.manager) {
+    const mg = d.manager;
+    c1 = dcard('Nghỉ hôm nay (' + mg.absentToday.length + ' người)', '#/school', 'Toàn trường',
+      [mg.byCampusToday.length ? h('div.chips', { style: { marginBottom: '8px' } }, mg.byCampusToday.map((c) => h('span.chip', c.name + ': ' + c.count))) : null,
+        mg.absentToday.length ? h('div.list', mg.absentToday.slice(0, 5).map((l) => leaveRow(l, 'today'))) : dempty('Hôm nay không có ai nghỉ.')]);
+  } else if (d.mine) {
+    const m = d.mine;
+    c1 = dcard('Đơn của tôi', '#/mine', 'Xem tất cả',
+      [h('div.stats', h('div.stat', h('b', String(m.pending)), h('span', 'Chờ duyệt')), h('div.stat', h('b', String(m.approved)), h('span', 'Đã duyệt')), h('div.stat', h('b', String(m.rejected)), h('span', 'Từ chối'))),
+        m.upcoming.length ? [h('h3', { style: { margin: '12px 0 6px' } }, 'Lịch nghỉ sắp tới'), h('div.list', m.upcoming.slice(0, 3).map((l) => leaveRow(l, 'mine')))] : null]);
+  } else c1 = dcard('Đơn xin nghỉ', '#/leave', 'Mở', dempty('Chưa có dữ liệu.'));
+
+  // Ô 2: thiết bị đang được mượn hôm nay; Ô 3: top 3 thi đua (lấy từ số liệu nhanh)
+  const b2 = h('div'), b3 = h('div'), b4 = h('div');
+  const c2 = dcard('Thiết bị đang được mượn hôm nay', 'thietbi/', 'Mở Mượn thiết bị', b2);
+  const c3 = dcard('Thi đua – 3 lớp dẫn đầu', 'xeploai/', 'Xem xếp loại', b3);
+  const c4 = dcard('Thông báo mới', '#/notifications', 'Xem tất cả', b4);
+  const tk = String(localStorage.getItem(/\/demo(\/|$)/.test(location.pathname) ? 'qlnt_demo_token' : 'qlnt_token') || '').slice(-12);
+  const fill2 = (v) => {
+    if (!v || v.tk !== tk) return;
+    if (v.none) return b2.replaceChildren(dempty('Thầy/cô chưa có hồ sơ mượn thiết bị.'));
+    const list = v.list || [];
+    b2.replaceChildren(...[list.length ? h('div', list.map((r) => drow(r.t, r.d, 'thietbi/'))) : dempty(v.mode === 'gv' ? 'Hôm nay thầy/cô không mượn thiết bị.' : 'Hôm nay chưa có lượt mượn nào.'),
+      v.today > list.length ? h('div.dmore', '… và ' + (v.today - list.length) + ' lượt khác') : null].filter(Boolean));
+  };
+  const fill3 = (v) => {
+    if (!v || v.tk !== tk) return;
+    c3.querySelector('h2').textContent = v.week != null ? 'Thi đua tuần ' + v.week + ' – 3 lớp dẫn đầu' : 'Thi đua – 3 lớp dẫn đầu';
+    const medal = ['🥇', '🥈', '🥉'];
+    const top = v.top || [];
+    b3.replaceChildren(...[top.length ? h('div', top.map((r, i) => drow(medal[i] + ' Lớp ' + r.name, h('b', String(r.total).replace('.', ',') + ' điểm'), 'xeploai/'))) : dempty('Chưa có lớp nào đủ điểm tuần này.'),
+      v.week != null ? h('div.dmore', 'Đã nhập điểm ' + v.done + '/' + v.total + ' lớp') : null].filter(Boolean));
+  };
+  b2.append(h('div.dempty', 'Đang tải…')); b3.append(h('div.dempty', 'Đang tải…')); b4.append(h('div.dempty', 'Đang tải…'));
+  const st = getStats(); fill2(st.tb); fill3(st.xl);
+  const grid = h('section.dash-grid.dash-only', c1, c2, c3, c4);
+  const onStats = (e) => {
+    if (!grid.isConnected) return window.removeEventListener('qlnt-stats', onStats);
+    if (e.detail.key === 'tb') fill2(e.detail.val);
+    if (e.detail.key === 'xl') fill3(e.detail.val);
+  };
+  window.addEventListener('qlnt-stats', onStats);
+  // Ô 4: thông báo mới (chỉ tải trên máy tính)
+  if (isDesk()) {
+    apiSWR('notify.list', { limit: 5 }, (rows) => {
+      if (!grid.isConnected) return;
+      rows = (rows || []).slice(0, 5);
+      b4.replaceChildren(rows.length ? h('div', rows.map((n) => h('a.drow' + (n.read ? '' : '.unread'), {
+        href: n.link || '#/notifications',
+        onclick: () => { if (!n.read) api('notify.markRead', { ids: [n.id] }).catch(() => {}); }
+      }, h('span.drow-m', n.title), h('span.drow-s', viDateTime(n.at))))) : dempty('Chưa có thông báo.'));
+    }).catch(() => b4.replaceChildren(dempty('Chưa tải được thông báo.')));
+  }
+  return grid;
 }
