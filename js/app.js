@@ -89,7 +89,8 @@ export function layout(title, opts = {}) {
       opts.actions || null,
       u && !opts.actions ? h('a.avatar-btn', { href: '#/profile', 'aria-label': 'Cá nhân', title: u.fullName },
         h('span.avatar-name', u.fullName), h('span.avatar', initials)) : null),
-    h('div.topbar-credit', 'Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc'));
+    h('div.topbar-credit', 'Phần mềm được phát triển bởi: Thầy Đặng Cao Cường - GV Trường THCS Nghĩa Lộc'),
+    h('div.qlnt-marquee', h('span', 'Xin chào quý thầy cô giáo – Chúc một ngày làm việc hiệu quả')));
   document.title = isHome ? 'Trang chủ' : title;
   const page = h('main.page' + (opts.action ? '.has-action' : ''));
   const parts = [top, page];
