@@ -28,3 +28,14 @@
   /* Khẩu hiệu ở giữa đầu trang (dùng chung) */
   .qlnt-slogan{display:block;flex:1;min-width:0;text-align:center;font-size:1.32rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(180deg,#a0621c,#6b3f12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 3px rgba(110,60,10,.28))}
 }
+
+/* Dòng chữ chạy ngang ở đầu trang (máy tính, có menu dọc) – thay cho dòng ghi công (dòng ghi công vẫn ở chân menu) */
+.qlnt-marquee{display:none}
+@media (min-width:1024px){
+  body.has-sidenav .topbar-credit,body.has-sidenav .hcredit,body.has-sidenav #top .cr{display:none!important}
+  body.has-sidenav .qlnt-marquee{display:block;overflow:hidden;white-space:nowrap;margin-top:8px;padding:5px 0 3px;border-top:1px solid rgba(120,80,40,.15);flex-basis:100%;width:100%}
+  body.has-sidenav .qlnt-marquee span{display:inline-block;padding-left:100%;font-size:.95rem;font-weight:700;letter-spacing:.03em;color:#9a5b14;animation:qlnt-mq 22s linear infinite}
+  body.has-sidenav .qlnt-marquee:hover span{animation-play-state:paused}
+}
+@keyframes qlnt-mq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){body.has-sidenav .qlnt-marquee span{animation:none;padding-left:0}body.has-sidenav .qlnt-marquee{text-align:center}}
