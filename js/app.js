@@ -85,7 +85,7 @@ export function layout(title, opts = {}) {
       h('div.topbar-title',
         h('h1', title),
         h('div.topbar-sub', opts.sub || (isHome ? 'Trường THCS Nghĩa Lộc' : (state.boot && state.boot.settings.SCHOOL_NAME) || ''))),
-      isHome ? topbarMid() : null,
+      topbarMid(),
       opts.actions || null,
       u && !opts.actions ? h('a.avatar-btn', { href: '#/profile', 'aria-label': 'Cá nhân', title: u.fullName },
         h('span.avatar-name', u.fullName), h('span.avatar', initials)) : null),
@@ -115,8 +115,31 @@ export function layout(title, opts = {}) {
     page.classList.add('no-nav');
   }
   clear(app(), ...parts);
+  if (state.boot) mountSide(); else hideSide();
   window.scrollTo(0, 0);
   return page;
+}
+
+/* ---------------- Menu dọc bên trái (chỉ hiện trên máy tính, dùng js/sidenav.js) ---------------- */
+function sideActive() {
+  const h = location.hash || '#/';
+  if (h === '#/' || h === '#' || h === '') return 'home';
+  if (/^#\/(approvals)/.test(h)) return 'approvals';
+  if (/^#\/(leave|new|edit|mine|school|delegation)/.test(h)) return 'leave';
+  if (/^#\/notifications|^#\/announcement/.test(h)) return 'notif';
+  if (/^#\/signature/.test(h)) return 'signature';
+  if (/^#\/(profile|password|sessions|balance|support)/.test(h)) return 'profile';
+  if (/^#\/reports/.test(h)) return 'reports';
+  if (/^#\/admin/.test(h)) return 'admin';
+  return '';
+}
+export function mountSide() {
+  try { if (window.QLNTSide && state.boot) window.QLNTSide.mount({ active: sideActive(), base: '', boot: state.boot }); } catch (e) { /* bỏ qua */ }
+}
+export function hideSide() {
+  const el = document.getElementById('qlnt-sidenav');
+  if (el) el.remove();
+  document.body.classList.remove('has-sidenav');
 }
 
 /** Cập nhật số trên biểu tượng Thông báo / Duyệt đơn mà không dựng lại trang. */
@@ -131,6 +154,7 @@ export function updateBadges() {
   };
   set('#/notifications', state.boot.unread);
   set('#/approvals', state.boot.pendingCount);
+  if (document.getElementById('qlnt-sidenav')) mountSide();
 }
 
 export function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
@@ -186,7 +210,7 @@ export async function route() {
   const hash = location.hash || '#/';
   if (hash.startsWith('#/reset')) return Auth.renderReset(new URLSearchParams(hash.split('?')[1] || '').get('t'));
   if (hash === '#/forgot') return Auth.renderForgot();
-  if (!auth.token) return Auth.renderLogin();
+  if (!auth.token) { hideSide(); return Auth.renderLogin(); }
   try {
     if (!state.boot) {
       // Mở ứng dụng: dùng ngay thông tin lần trước, cập nhật lại ở nền (không bắt chờ máy chủ).
@@ -224,6 +248,7 @@ function renderFatal(msg) {
 setAuthHandlers((msg) => {
   state.boot = null;
   swrClear();
+  hideSide();
   toast(msg || 'Phiên đăng nhập đã hết.', 'bad');
   Auth.renderLogin();
 }, () => { if (state.boot) state.boot.user.mustChangePassword = true; Auth.renderChangePassword(true); });
