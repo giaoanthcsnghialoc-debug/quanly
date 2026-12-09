@@ -2,13 +2,13 @@
 // Bản chính thức (/donnghi/) và bản thử (/donnghi/demo/) cùng một tên miền: dùng bộ nhớ đệm riêng, không xóa của nhau.
 const ENVP = /\/demo\//.test(self.location.pathname) ? 'demo' : 'prod';
 const PREFIX = 'qlnt-' + ENVP + '-';
-const VERSION = PREFIX + '0.7.2';
+const VERSION = PREFIX + '0.7.3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/api.js', 'js/ui.js', 'js/config.js', 'js/leavecalc.js', 'js/pdftools.js',
   'js/views/auth.js', 'js/views/home.js', 'js/views/leaveForm.js', 'js/views/leaveDetail.js', 'js/views/lists.js',
   'js/views/signPlacer.js', 'js/views/preview.js', 'js/views/signatureTool.js', 'js/views/profile.js', 'js/views/admin.js',
-  'js/views/reports.js', 'js/views/announce.js', 'js/views/support.js', 'js/views/zalo.js', 'js/xlsx.js', 'js/install.js'
+  'js/views/reports.js', 'js/views/announce.js', 'js/views/support.js', 'js/views/zalo.js', 'js/xlsx.js', 'js/install.js', 'js/sidenav.js', 'css/sidenav.css'
 
 
 ];
