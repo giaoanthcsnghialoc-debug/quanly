@@ -371,3 +371,22 @@ details > summary { cursor: pointer; padding: 6px 0; }
   .tm-clock { font-size: 1rem; letter-spacing: .04em; }
   .tm-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, .45); }
 }
+
+/* Thanh tiêu đề trang chủ: vân gỗ óc chó, khẩu hiệu vàng đổ bóng (chỉ máy tính) */
+@media (min-width: 1024px) {
+  .topbar.home {
+    background-color: #7a4f2c;
+    background-image:
+      radial-gradient(ellipse 120px 14px at 18% 38%, rgba(60, 30, 10, .35), transparent 70%),
+      radial-gradient(ellipse 90px 10px at 72% 66%, rgba(60, 30, 10, .3), transparent 70%),
+      repeating-linear-gradient(176deg, rgba(255, 220, 170, .00) 0px, rgba(255, 220, 170, .07) 2px, rgba(255, 220, 170, .00) 5px, rgba(60, 30, 10, .10) 9px, rgba(255, 220, 170, .00) 13px),
+      repeating-linear-gradient(183deg, rgba(40, 20, 5, .00) 0px, rgba(40, 20, 5, .14) 1px, rgba(40, 20, 5, .00) 3px, rgba(40, 20, 5, .00) 22px),
+      repeating-linear-gradient(179deg, rgba(255, 230, 190, .00) 0px, rgba(255, 230, 190, .05) 6px, rgba(255, 230, 190, .00) 14px, rgba(50, 25, 8, .08) 30px, rgba(255, 230, 190, .00) 41px),
+      linear-gradient(90deg, #5e3a1f 0%, #7d522d 35%, #8f6236 60%, #a0703f 100%);
+    box-shadow: 0 3px 14px rgba(40, 20, 5, .35), inset 0 -1px 0 rgba(255, 220, 170, .18);
+  }
+  .topbar.home .topbar-credit { border-top-color: rgba(255, 220, 170, .3); }
+  .topbar.home .tm-slogan { color: #fcd34d; text-shadow: 0 1px 0 #7a4a12, 0 2px 4px rgba(30, 12, 0, .65), 0 0 10px rgba(252, 211, 77, .25); }
+  .topbar.home h1 { text-shadow: 0 1px 0 #7a4a12, 0 2px 4px rgba(30, 12, 0, .6); }
+  .topbar.home .tm-time { background: rgba(40, 20, 5, .28); border-color: rgba(255, 220, 170, .35); }
+}
