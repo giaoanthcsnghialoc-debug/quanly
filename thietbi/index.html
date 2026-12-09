@@ -867,12 +867,29 @@ var EX = (function () {
     V[S.tab](document.getElementById('v'));
   }
 
+  /* Dữ liệu trang chủ tải sẵn (dùng 1 lần, còn mới, đúng phiên đăng nhập) */
+  function takePre(name, maxMin) {
+    try {
+      var k = name + ':' + (window.MTB_ENV === 'prod' ? 'prod' : 'demo'), v = JSON.parse(localStorage.getItem(k) || 'null');
+      localStorage.removeItem(k);
+      if (v && v.tk === String(S.token || '').slice(-12) && Date.now() - v.at < maxMin * 60000) return v;
+    } catch (e) { }
+    return null;
+  }
+
   async function start() {
     S.token = S.token || ls(TOKEN_KEY);
     if (!S.token) return viewLogin();
     $app.innerHTML = '<div class="empty" style="padding-top:80px"><span class="spin" style="border-color:#0f7b4f;border-right-color:transparent"></span><p>Đang tải…</p></div>';
     try {
-      var j = await api('bootstrap', {}, true);
+      // Trang chủ QUẢN LÝ NHÀ TRƯỜNG đã tải sẵn dữ liệu khởi động -> mở ngay, rồi cập nhật ngầm
+      var pre = takePre('mtb_boot', 15), j;
+      if (pre) {
+        j = pre.j;
+        api('bootstrap', {}, true).then(function (f) {
+          if (f && f.ok && S.boot) { f.hayDung = S.boot.hayDung || f.hayDung; S.boot = f; indexCatalog(); }
+        }).catch(function () { });
+      } else j = await api('bootstrap', {}, true);
       if (!j.ok) return viewLogin(j.error);
       S.boot = j;
       indexCatalog();
@@ -890,7 +907,8 @@ var EX = (function () {
   }
 
   async function loadGV(tuanBD, keep) {
-    var j = await call('myWeek', { tuanBD: tuanBD });
+    var pw = takePre('mtb_week', 5);
+    var j = (pw && pw.tuanBD === tuanBD && pw.j && pw.j.ok) ? pw.j : await call('myWeek', { tuanBD: tuanBD });
     if (!j) return;
     var g = { tuanBD: tuanBD, week: j.week, usage: j.usage || {}, parsed: null, rows: [], sel: {}, dirty: false };
     if (j.hayDung) S.boot.hayDung = j.hayDung;
