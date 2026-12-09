@@ -360,3 +360,14 @@ details > summary { cursor: pointer; padding: 6px 0; }
   .home-dash .module-tile .mt-tx b { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .home-dash .module-tile .mt-tx span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Giữa thanh tiêu đề trang chủ: khẩu hiệu + đồng hồ (chỉ máy tính) */
+.topbar-mid { display: none; }
+@media (min-width: 1024px) {
+  .topbar.home .topbar-title { flex: none; }
+  .topbar-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+  .tm-slogan { font-size: .95rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 3px rgba(15, 40, 110, .45); white-space: nowrap; }
+  .tm-time { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); font-size: .85rem; color: #fff; white-space: nowrap; }
+  .tm-clock { font-size: 1rem; letter-spacing: .04em; }
+  .tm-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, .45); }
+}
