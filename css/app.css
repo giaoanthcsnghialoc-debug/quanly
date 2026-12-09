@@ -390,3 +390,9 @@ details > summary { cursor: pointer; padding: 6px 0; }
   .topbar.home h1 { text-shadow: 0 1px 0 #7a4a12, 0 2px 4px rgba(30, 12, 0, .6); }
   .topbar.home .tm-time { background: rgba(40, 20, 5, .28); border-color: rgba(255, 220, 170, .35); }
 }
+
+/* Nền trang máy tính: giấy da có vân mờ, hợp tông gỗ óc chó */
+@media (min-width: 1024px) {
+  body { background-color: #efe4d2; background-image: radial-gradient(rgba(120, 80, 40, .06) 1px, transparent 1.5px), linear-gradient(180deg, #eadcc6, #f3eadc 50%, #efe5d5); background-size: 18px 18px, 100% 100%; background-attachment: fixed; }
+  [data-theme="dark"] body { background: var(--bg); }
+}
