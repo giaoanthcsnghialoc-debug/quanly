@@ -286,3 +286,38 @@ details > summary { cursor: pointer; padding: 6px 0; }
 .page-foot .btn { flex: 1; justify-content: center; }
 .page:not(.no-nav):has(+ .page-foot) { padding-bottom: 24px; }
 .page.has-action:has(+ .page-foot) { padding-bottom: 96px; }
+
+/* ===== Giao diện máy tính: rộng hơn, bố cục 2 cột ở trang chủ ===== */
+.home-col > * + * { margin-top: 14px; }
+.home-cols { display: block; }
+.home-cols > .home-col + .home-col { margin-top: 14px; }
+.module-tile { transition: transform .15s ease, box-shadow .15s ease; }
+@media (hover: hover) {
+  .module-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(15, 27, 51, .12); }
+  .list-item.card:hover { background: var(--surface-2); }
+}
+@media (min-width: 1024px) {
+  body { background: radial-gradient(1200px 420px at 50% 0, rgba(37, 99, 235, .07), transparent 70%), var(--bg); }
+  .page, .page-foot { max-width: 1040px; padding-left: 24px; padding-right: 24px; }
+  .topbar-in, .topbar-credit { max-width: 992px; }
+  .bottom-nav { padding-left: max(0px, calc((100% - 760px) / 2)); padding-right: max(0px, calc((100% - 760px) / 2)); }
+
+  /* Trang chủ */
+  .page.home-dash { max-width: 1240px; padding-top: 28px; }
+  .topbar.home .topbar-in, .topbar.home .topbar-credit { max-width: 1192px; }
+  .home-dash > .hero { display: grid; grid-template-columns: 1fr minmax(0, 1.5fr); align-items: center; column-gap: 32px; padding: 26px 30px; }
+  .home-dash > .hero > .tiny, .home-dash > .hero > h1 { grid-column: 1; }
+  .home-dash > .hero > h1 { font-size: 1.75rem; margin: 2px 0 0 !important; }
+  .home-dash > .hero > .stats, .home-dash > .hero > .muted { grid-column: 2; grid-row: 1 / span 2; }
+  .home-dash > .hero .stat { padding: 16px 10px; }
+  .home-dash > .hero .stat b { font-size: 1.9rem; }
+  .home-dash > .hero .stat span { font-size: .85rem; }
+  .home-dash .modules { gap: 18px; }
+  .home-dash .module-tile { padding: 20px 22px; min-height: 112px; }
+  .home-dash .module-tile .mt-ic { width: 60px; height: 60px; font-size: 2.3rem; border-radius: 14px; }
+  .home-dash .module-tile .mt-tx b { font-size: 1.18rem; }
+  .home-dash .module-tile .mt-tx span { font-size: .92rem; }
+  .home-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .home-cols > .home-col + .home-col { margin-top: 0; }
+  .home-cols.one { grid-template-columns: 1fr; }
+}
