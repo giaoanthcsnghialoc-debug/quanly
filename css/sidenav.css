@@ -34,8 +34,8 @@
 @media (min-width:1024px){
   body.has-sidenav .topbar-credit,body.has-sidenav .hcredit,body.has-sidenav #top .cr{display:none!important}
   body.has-sidenav .qlnt-marquee{display:block;overflow:hidden;white-space:nowrap;margin-top:8px;padding:5px 0 3px;border-top:1px solid rgba(120,80,40,.15);flex-basis:100%;width:100%}
-  body.has-sidenav .qlnt-marquee span{display:inline-block;padding-left:100%;font-size:.95rem;font-weight:700;letter-spacing:.03em;color:#9a5b14;animation:qlnt-mq 22s linear infinite}
+  body.has-sidenav .qlnt-marquee span{display:inline-block;padding-left:100%;font-size:.95rem;font-weight:700;letter-spacing:.03em;color:#9a5b14;animation:qlnt-mq 22s linear infinite!important;will-change:transform}
   body.has-sidenav .qlnt-marquee:hover span{animation-play-state:paused}
 }
 @keyframes qlnt-mq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){body.has-sidenav .qlnt-marquee span{animation:none;padding-left:0}body.has-sidenav .qlnt-marquee{text-align:center}}
+/* Luôn chạy chữ, kể cả khi Windows tắt hiệu ứng động (thầy cô yêu cầu) */
