@@ -55,7 +55,7 @@ function drawHome(page, b, d) {
   };
   page.append(h('section.modules',
     h('h2.modules-h', 'Phân hệ'),
-    tile(leaveHref, '📝', 'Đơn xin nghỉ', 'Tạo, ký, duyệt đơn xin nghỉ', '#2563eb'),
+    tile(leaveHref, '📝', 'Đơn xin nghỉ', 'Tạo, ký, duyệt đơn xin nghỉ', '#7c3aed'),
     tile('thietbi/', '🔬', 'Mượn thiết bị dạy học', 'Báo mượn, giao – trả, sổ mượn', '#0f7b4f'),
     tile('xeploai/', '🏆', 'Xếp loại thi đua', 'Nhập điểm, xếp loại các lớp', '#b45309')));
 
