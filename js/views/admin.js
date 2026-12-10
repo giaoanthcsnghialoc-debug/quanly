@@ -5,6 +5,7 @@ import { state, layout, go, adminCan, has, refreshBoot } from '../app.js';
 import { mountSignatureTool } from './signatureTool.js';
 import { buildXlsx, XLSX_MIME } from '../xlsx.js';
 import { roleName } from './home.js';
+import { flushModules } from '../warm.js';
 
 const ROLES = ['TEACHER', 'STAFF', 'LEADER', 'VICE', 'PRINCIPAL', 'ADMIN'];
 const ADMIN_PERMS = { users: 'Quản lý tài khoản', org: 'Tổ chuyên môn, điểm trường', balance: 'Quỹ phép', settings: 'Cấu hình, mẫu đơn, logo, con dấu', years: 'Năm học' };
@@ -27,6 +28,12 @@ export function renderMenu() {
     adminCan('settings') ? link('#/admin/template', 'file', 'Mẫu đơn', 'Sửa tiêu đề, lời văn, các dòng của đơn theo mẫu') : null,
     adminCan('years') ? link('#/admin/years', 'cal', 'Năm học', 'Tạo năm học mới, chuyển năm học') : null,
     link('#/admin/support', 'bell', 'Yêu cầu hỗ trợ', 'Trả lời câu hỏi, báo lỗi của giáo viên'),
+    h('a.list-item', { href: 'javascript:void 0', onclick: async (e) => {
+      e.preventDefault();
+      let r; try { r = await busy('Đang áp dụng…', () => flushModules()); } catch (x) { r = [false, false]; }
+      if (r[0] && r[1]) toast('Đã áp dụng: Mượn thiết bị và Xếp loại thi đua nhận ngay thay đổi tài khoản, quyền.', 'ok');
+      else toast('Chưa áp dụng được ' + [r[0] ? '' : 'Mượn thiết bị', r[1] ? '' : 'Xếp loại thi đua'].filter(Boolean).join(', ') + '. Thầy/cô thử lại sau ít phút.', 'bad');
+    } }, icon('shield'), h('div.grow', h('div.title', 'Áp dụng ngay thay đổi tài khoản, quyền'), h('div.sub', 'Cho Mượn thiết bị và Xếp loại thi đua nhận ngay (bình thường tự cập nhật trong 6 giờ)')), h('span.chev', icon('chev'))),
     u.isPrimaryAdmin ? link('#/admin/backups', 'download', 'Sao lưu dữ liệu', 'Bản sao hằng ngày, lượt tải sổ nghỉ') : null,
     u.isPrimaryAdmin ? link('#/admin/audit', 'shield', 'Nhật ký hệ thống') : null),
   h('p.tiny', 'Quản trị viên không có quyền duyệt hoặc ký thay Hiệu trưởng, và không sửa được nội dung đơn đã duyệt.'));
@@ -90,11 +97,12 @@ export async function renderUserForm(id) {
     onclick: async () => {
       const res = await busy('Đang lưu…', () => api(isNew ? 'users.create' : 'users.update', u, { write: true }));
       toast('Đã lưu tài khoản.', 'ok');
+      flushModules().catch(() => {});   // Mượn TB, Xếp loại nhận thay đổi ngay
       if (isNew) { go('#/admin/users'); showTempPassword(res.user.fullName, res.user.username, res.tempPassword); } else { go('#/admin/users'); }
     }
   }, 'Lưu'));
   if (!isNew && !u.isPrimaryAdmin) {
-    const act = async (label, action, payload, msg) => { if (!(await confirmSheet(label, msg, label, 'danger'))) return null; return busy('Đang xử lý…', () => api(action, { id: u.id, ...payload }, { write: true })); };
+    const act = async (label, action, payload, msg) => { if (!(await confirmSheet(label, msg, label, 'danger'))) return null; const r = await busy('Đang xử lý…', () => api(action, { id: u.id, ...payload }, { write: true })); flushModules().catch(() => {}); return r; };
     page.append(h('section.card.stack', h('h2', 'Thao tác'),
       h('button.btn.outline.block', { onclick: async () => { const r = await act('Đặt lại mật khẩu', 'users.resetPassword', {}, 'Tạo mật khẩu tạm mới và đăng xuất mọi thiết bị của ' + u.fullName + '?'); if (r) showTempPassword(u.fullName, u.username, r.tempPassword); } }, 'Đặt lại mật khẩu'),
       h('button.btn.outline.block', { onclick: async () => { if (await act('Đăng xuất mọi thiết bị', 'users.revokeAll', {}, 'Đăng xuất ' + u.fullName + ' khỏi mọi thiết bị?')) toast('Đã đăng xuất.'); } }, 'Đăng xuất mọi thiết bị'),
@@ -158,6 +166,7 @@ export function renderImport() {
     const b64 = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
     let rows;
     try { rows = await busy(dryRun ? 'Đang kiểm tra tệp…' : 'Đang tạo tài khoản…', () => api('users.import', { fileBase64: b64, fileName: file.name, dryRun }, { write: !dryRun })); } catch (e) { return; }
+    if (!dryRun) flushModules().catch(() => {});
     const okN = rows.filter((r) => r.ok).length, badN = rows.length - okN;
     const exportAccounts = () => {
       const ok = rows.filter((r) => r.ok);

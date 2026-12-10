@@ -4,6 +4,7 @@ import { api, apiSWR } from '../api.js';
 import { h, icon, statusBadge, fmtDays, viDateTime, SESSION_VI } from '../ui.js';
 import { state, layout, isManager, isAdmin, has, updateBadges, go } from '../app.js';
 import { installCard } from '../install.js';
+import { xungHo } from '../xungho.js';
 
 export function leaveRow(l, extra) {
   return h('a.list-item', { href: '#/leave/' + l.id },
@@ -221,7 +222,7 @@ function dashHead(b) {
   return h('div.dash-head.dash-only',
     h('div.dh-l',
       h('div.dh-crumb', 'Trang chủ'),
-      h('h1.dh-hi', 'Xin chào, ' + u.fullName + ' 👋'),
+      h('h1.dh-hi', 'Xin chào ' + (xungHo(u) ? xungHo(u) + ' ' : '') + u.fullName + ' 👋'),
       bal ? h('div.dh-sub', 'Phép năm: được cấp ' + fmt(bal.granted) + ' ngày · đã nghỉ ' + fmt(bal.used) + ' · còn lại ', h('b', fmt(bal.remaining) + ' ngày'))
         : h('div.dh-sub', (u.roles || []).map(roleName).join(' · '))),
     b.canSubmit ? h('a.btn.primary.dh-new', { href: '#/new' }, icon('plus'), 'Tạo đơn xin nghỉ') : null);
