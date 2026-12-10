@@ -15,10 +15,19 @@ const URLS = {
 };
 const EK = ENV === 'DEMO' ? 'demo' : 'prod';
 
-function post(url, body) {
-  return fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
-    .then(r => r.json());
+/* Gửi yêu cầu; nếu Google báo quá nhiều lượt chạy cùng lúc (trả về trang lỗi thay vì dữ liệu) thì tự đợi rồi gửi lại */
+async function post(url, body, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+      const t = await r.text();
+      try { return JSON.parse(t); } catch (e) { /* trang lỗi của Google */ }
+    } catch (e) { /* mạng chập chờn */ }
+    if (i < tries - 1) await new Promise(ok => setTimeout(ok, 1200 * (i + 1) + Math.random() * 1000));
+  }
+  return null;
 }
+const STATS_TTL = 10 * 60 * 1000;   // số liệu trang chủ: dùng lại trong 10 phút, đỡ tải cho máy chủ
 function save(name, obj) { try { localStorage.setItem(name + ':' + EK, JSON.stringify(obj)); } catch (e) { /* bộ nhớ đầy: bỏ qua */ } }
 function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function defaultWeek(today) {
@@ -49,7 +58,13 @@ export function warmModules() {
   if (!token || !u || started) return;
   started = true;
   const tk = token.slice(-12);
-  const desk = DESK();
+  const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  const st0 = getStats();
+  const fresh = (v) => v && v.tk === tk && Date.now() - (v.at || 0) < STATS_TTL;
+  // Chỉ lấy số liệu khi đang mở trên máy tính, trang đang hiện và số liệu cũ đã quá 10 phút
+  const needTb = DESK() && visible && !fresh(st0.tb);
+  const needXl = DESK() && visible && !fresh(st0.xl);
+  const desk = needTb;
   // 'warm': máy chủ chỉ trả dữ liệu khi thầy cô đã có hồ sơ Mượn thiết bị (không tự tạo hồ sơ)
   post(u.tb, { action: 'warm', token }).then(j => {
     if (!j || !j.ok || j.none) { if (desk) putStats('tb', { none: true }); return; }
@@ -78,6 +93,6 @@ export function warmModules() {
       });
     }
   }).catch(() => {});
-  if (desk) post(u.xl, { action: 'stats', token }).then(r => { if (r && r.ok) putStats('xl', r); }).catch(() => {});
+  if (needXl) post(u.xl, { action: 'stats', token }).then(r => { if (r && r.ok) putStats('xl', r); }).catch(() => {});
   else post(u.xl, { action: 'warm', token }).catch(() => {});
 }

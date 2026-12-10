@@ -29,7 +29,7 @@ export async function api(action, payload = {}, opts = {}) {
   const body = { action, token: opts.token !== undefined ? opts.token : auth.token, payload };
   if (opts.write) body.requestId = opts.requestId || rid();
   let res;
-  const tries = opts.write ? 2 : 3;
+  const tries = 3;   // lệnh ghi có requestId nên gửi lại không bị xử lý trùng
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
@@ -37,7 +37,7 @@ export async function api(action, payload = {}, opts = {}) {
       break;
     } catch (e) {
       if (i === tries - 1) throw new ApiError('NETWORK', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
-      await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+      await new Promise((ok) => setTimeout(ok, 1200 * (i + 1) + Math.random() * 1000));   // đợi rồi gửi lại (máy chủ bận / mạng chập chờn)
     }
   }
   if (!res.ok) {
