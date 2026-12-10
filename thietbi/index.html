@@ -832,7 +832,7 @@ var EX = (function () {
   function indexCatalog() { S.catMap = {}; S.boot.catalog.forEach(function (c) { S.catMap[c.id] = c; }); }
 
   /* ---------- đăng nhập ---------- */
-  function logoutLocal() { S.token = null; ls(TOKEN_KEY, null); S.boot = null; S.sig = null; S.gv = null; location.href = '../'; }
+  function logoutLocal() { cacheClear(); S.token = null; ls(TOKEN_KEY, null); S.boot = null; S.sig = null; S.gv = null; location.href = '../'; }
 
   /* Đăng nhập dùng chung ở trang chủ QUẢN LÝ NHÀ TRƯỜNG: chưa đăng nhập thì quay về trang chủ. */
   function viewLogin(msg) {
@@ -915,20 +915,42 @@ var EX = (function () {
     return null;
   }
 
+  /* Lưu tạm dữ liệu lần mở trước (theo tài khoản) để lần sau mở ra hiện ngay, rồi cập nhật ngầm */
+  function cKey(name) { return name + ':' + (window.MTB_ENV === 'prod' ? 'prod' : 'demo'); }
+  function cacheGet(name, maxMin) {
+    try {
+      var v = JSON.parse(localStorage.getItem(cKey(name)) || 'null');
+      if (v && v.tk === String(S.token || '').slice(-12) && Date.now() - v.at < maxMin * 60000) return v;
+    } catch (e) { }
+    return null;
+  }
+  function cachePut(name, j) {
+    try { localStorage.setItem(cKey(name), JSON.stringify({ at: Date.now(), tk: String(S.token || '').slice(-12), j: j })); } catch (e) { }
+  }
+  function cacheClear() {
+    try { Object.keys(localStorage).forEach(function (k) { if (/^mtb_(bootc|weekc)/.test(k)) localStorage.removeItem(k); }); } catch (e) { }
+  }
+
   async function start() {
     S.token = S.token || ls(TOKEN_KEY);
     if (!S.token) return viewLogin();
     $app.innerHTML = '<div class="empty" style="padding-top:80px"><span class="spin" style="border-color:#0f7b4f;border-right-color:transparent"></span><p>Đang tải…</p></div>';
     try {
       // Trang chủ QUẢN LÝ NHÀ TRƯỜNG đã tải sẵn dữ liệu khởi động -> mở ngay, rồi cập nhật ngầm
-      var pre = takePre('mtb_boot', 15), j;
-      if (pre) {
-        j = pre.j;
+      var pre = takePre('mtb_boot', 15), bc = cacheGet('mtb_bootc', 24 * 60), j;
+      if (pre || bc) {
+        j = (pre || bc).j;
         api('bootstrap', {}, true).then(function (f) {
-          if (f && f.ok && S.boot) { f.hayDung = S.boot.hayDung || f.hayDung; S.boot = f; indexCatalog(); }
+          if (!f || !f.ok || !S.boot) return;
+          cachePut('mtb_bootc', f);
+          var roleChanged = JSON.stringify(f.me) !== JSON.stringify(S.boot.me), dayChanged = f.today !== S.boot.today;
+          f.hayDung = f.hayDung || S.boot.hayDung;
+          S.boot = f; indexCatalog();
+          if (roleChanged || dayChanged) { S.gv = null; shell(); }   // quyền hoặc ngày đổi: vẽ lại
         }).catch(function () { });
       } else j = await api('bootstrap', {}, true);
       if (!j.ok) return viewLogin(j.error);
+      if (!pre && !bc) cachePut('mtb_bootc', j);
       S.boot = j;
       indexCatalog();
       shell();
@@ -944,10 +966,16 @@ var EX = (function () {
     return (w === 6 || w === 0) ? U.addDays(U.monday(t), 7) : U.monday(t);
   }
 
-  async function loadGV(tuanBD, keep) {
-    var pw = takePre('mtb_week', 5);
-    var j = (pw && pw.tuanBD === tuanBD && pw.j && pw.j.ok) ? pw.j : await call('myWeek', { tuanBD: tuanBD });
+  async function loadGV(tuanBD, keep, swr, given) {
+    var j = given;
+    if (!j) {
+      var pw = takePre('mtb_week', 5), wc = swr && !keep ? cacheGet('mtb_weekc_' + tuanBD, 12 * 60) : null;
+      if (pw && pw.tuanBD === tuanBD && pw.j && pw.j.ok) j = pw.j;
+      else if (wc && wc.j && wc.j.ok) { j = wc.j; refreshWeekBg(tuanBD, j); }   // hiện ngay bản lần trước, cập nhật ngầm
+      else j = await call('myWeek', { tuanBD: tuanBD });
+    }
     if (!j) return;
+    if (j.ok) cachePut('mtb_weekc_' + tuanBD, j);
     var g = { tuanBD: tuanBD, week: j.week, usage: j.usage || {}, parsed: null, rows: [], sel: {}, dirty: false };
     if (j.hayDung) S.boot.hayDung = j.hayDung;
     g.phieu = j.phieu || [];
@@ -965,6 +993,14 @@ var EX = (function () {
     S.gv = g;
     await fetchHints();
   }
+  function refreshWeekBg(tuanBD, old) {
+    api('myWeek', { tuanBD: tuanBD }, true).then(async function (f) {
+      if (!f || !f.ok) return;
+      cachePut('mtb_weekc_' + tuanBD, f);
+      if (JSON.stringify([f.items, f.phieu, f.lbg]) === JSON.stringify([old.items, old.phieu, old.lbg])) return;
+      if (S.gv && S.gv.tuanBD === tuanBD && !S.gv.dirty && S.tab === 'bao' && !document.querySelector('.modal, .sheet, .ovl')) { await loadGV(tuanBD, null, false, f); renderBao(); }
+    }).catch(function () { });
+  }
   function sortRows(rows) {
     rows.sort(function (a, b) {
       var x = a.ngay + (a.buoi === 'Sáng' ? 1 : 2) + U.pad(a.tiet), y = b.ngay + (b.buoi === 'Sáng' ? 1 : 2) + U.pad(b.tiet);
@@ -973,7 +1009,7 @@ var EX = (function () {
   }
 
   async function viewBao(v) {
-    if (!S.gv) await loadGV(defaultWeek());
+    if (!S.gv) await loadGV(defaultWeek(), null, true);
     if (!S.gv) { v.innerHTML = '<div class="empty">Không tải được dữ liệu.</div>'; return; }
     renderBao(v);
   }
