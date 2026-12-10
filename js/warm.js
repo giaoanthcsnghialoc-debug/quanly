@@ -96,3 +96,12 @@ export function warmModules() {
   if (needXl) post(u.xl, { action: 'stats', token }).then(r => { if (r && r.ok) putStats('xl', r); }).catch(() => {});
   else post(u.xl, { action: 'warm', token }).catch(() => {});
 }
+
+/* Báo cho Mượn TB và Xếp loại xóa thông tin tài khoản đã nhớ tạm → nhận ngay thay đổi quyền (chỉ quản trị viên) */
+export async function flushModules() {
+  const u = URLS[ENV], token = auth.token;
+  if (!u || !token) return [false, false];
+  const rs = await Promise.all([post(u.tb, { action: 'flush', token }, 2), post(u.xl, { action: 'flush', token }, 2)]);
+  try { localStorage.removeItem('qlnt_stats:' + EK); } catch (e) { /* bỏ qua */ }
+  return rs.map(r => !!(r && r.ok));
+}
