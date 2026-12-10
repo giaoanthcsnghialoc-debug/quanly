@@ -714,8 +714,18 @@ var EX = (function () {
     if (!quiet) busy(true);
     try {
       var body = Object.assign({ action: action, token: S.token }, data || {});
-      var res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
-      var j = await res.json();
+      var j = null;
+      for (var a = 0; a < 3 && !j; a++) {
+        var res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+        var txt = await res.text();
+        try { j = JSON.parse(txt); } catch (pe) {
+          // Google trả trang lỗi khi có quá nhiều lượt chạy cùng lúc: yêu cầu chưa được xử lý nên gửi lại an toàn
+          var busyG = res.status === 429 || res.status === 503 || /too many|simultaneous|invoked too|quá nhiều/i.test(txt);
+          if (!busyG || a === 2) throw new Error('Máy chủ đang bận, thầy/cô vui lòng thử lại sau ít giây.');
+          if (a === 0 && !quiet) toast('Đang có nhiều người dùng, app tự gửi lại…');
+          await new Promise(function (r) { setTimeout(r, 1500 * (a + 1) + Math.random() * 1000); });
+        }
+      }
       if (!j.ok && /^AUTH:/.test(j.error || '')) { logoutLocal(); throw new Error(j.error.replace(/^AUTH:\s*/, '')); }
       return j;
     } catch (e) {
