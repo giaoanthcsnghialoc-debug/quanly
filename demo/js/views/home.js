@@ -52,7 +52,8 @@ function drawHome(page, b, d) {
     h('h2.modules-h', 'Phân hệ'),
     tile(leaveHref, '📝', 'Đơn xin nghỉ', 'Tạo, ký, duyệt đơn xin nghỉ', '#2563eb'),
     tile('thietbi/', '🔬', 'Mượn thiết bị dạy học', 'Báo mượn, giao – trả, sổ mượn', '#0f7b4f'),
-    tile('xeploai/', '🏆', 'Xếp loại thi đua', 'Nhập điểm, xếp loại các lớp', '#b45309')));
+    tile('xeploai/', '🏆', 'Xếp loại thi đua', 'Nhập điểm, xếp loại các lớp', '#b45309'),
+    tile('daythay/', '🔁', 'Phân dạy thay', 'Tìm GV trống tiết, phân dạy thay', '#7c3aed')));
 
   if (b.delegation && b.delegation.viceId === b.user.id) {
     page.append(h('div.alert.info', 'Bạn đang được Hiệu trưởng ủy quyền duyệt đơn đến ' + viDateTime(b.delegation.endAt) + '.'));
