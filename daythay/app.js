@@ -230,8 +230,9 @@ const mucs = ['phan', 'trong', 'tk', 'cd'];
 document.querySelector('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return; for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.v == v); for (const m of mucs) $(m).hidden = m != v;
   if (v == 'trong') { const t = thu($('ngay').value); if (t < 7) $('fT').value = t; veTrong(); } if (v == 'tk') { $('thang').value = $('ngay').value.slice(0, 7); veTK(); } };
 if (ENV === 'PROD') { /* menu dọc dùng chung trên máy tính */
-  const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '../css/sidenav.css'; document.head.append(c);
-  const s = document.createElement('script'); s.src = '../js/sidenav.js'; s.onload = () => { try { window.QLNTSide.mount({ active: 'daythay', base: '../' }); } catch (e) { /* bỏ qua */ } }; document.body.append(s); }
+  const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '../css/sidenav.css';
+  const s = document.createElement('script'); s.src = '../js/sidenav.js'; s.onload = () => { try { window.QLNTSide.mount({ active: 'daythay', base: '../' }); } catch (e) { /* bỏ qua */ } };
+  c.onload = () => document.body.append(s); document.head.append(c); } /* có kiểu rồi mới gắn menu, khỏi bị nháy */
 (async () => {
   const d = new Date(); if (d.getHours() >= 17) d.setDate(d.getDate() + 1); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); $('ngay').value = iso(d);
   try { await tai($('ngay').value, true); } catch (e) { $('cho').textContent = e.message; return; }
