@@ -131,10 +131,12 @@ $('auto').onclick = () => { const n = $('ngay').value, ks = []; let th = 0;
   const c = can(n).filter(l => !D.as[id(n, l)]).map(l => [l, goiY(n, l).filter(x => x.nh == 1).length]).sort((a, b) => a[1] - b[1]);
   for (const [l] of c) { const g = goiY(n, l)[0], k = id(n, l); if (g) { D.as[k] = { g: g.x.i, t: g.loai }; ks.push(k); } else th++; }
   luuPhan(ks); bao(th ? `Còn ${th} tiết chưa có người` : 'Đã xếp xong. Bấm "Đổi người" nếu cần.'); };
-async function chep(s, loi) { $('txt').value = s; $('txt').hidden = false; try { await navigator.clipboard.writeText(s); bao(loi); } catch (e) { $('txt').select(); bao('Chọn và chép nội dung trong khung'); } }
-$('copy').onclick = () => { const n = $('ngay').value; let s = `PHÂN CÔNG DẠY THAY - QUẢN GIỜ\nThứ ${thu(n)}, ngày ${vn(n)}\n`, b = '';
-  for (const l of can(n)) { const a = D.as[id(n, l)]; if (b != l.b) { b = l.b; s += `\nBUỔI ${BUOI[b].toUpperCase()}\n`; }
-    s += `- Tiết ${l.p}, ${l.cn ? 'giờ chủ nhiệm' : 'lớp ' + l.lop + ' (' + l.mon + ')'}, ${SITE[l.s]}: ` + (a ? `${ten(T[a.g])} ${a.t == 'DT' ? '🟢 DẠY THAY' : '🟠 QUẢN GIỜ'}` : 'CHƯA CÓ NGƯỜI') + ` (thay ${ten(T[l.g])})\n`; }
+async function chep(s, loi) { $('txt').value = s; $('txt').hidden = false; $('txt').style.height = 'auto'; $('txt').style.height = Math.min($('txt').scrollHeight + 4, 520) + 'px'; try { await navigator.clipboard.writeText(s); bao(loi); } catch (e) { $('txt').select(); bao('Chọn và chép nội dung trong khung'); } }
+/* Tin Zalo: gom theo từng GV nghỉ, chỉ dùng chữ (biểu tượng màu không hiện được trên một số máy) */
+$('copy').onclick = () => { const n = $('ngay').value, ds = can(n); let s = `PHÂN CÔNG DẠY THAY\nThứ ${thu(n)}, ngày ${vn(n)}\n`;
+  for (const g of new Set(ds.map(l => l.g))) { s += `\nGV NGHỈ: ${ten(T[g])}\n`; let nhom = '';
+    for (const l of ds.filter(l => l.g == g)) { const a = D.as[id(n, l)], m = `Buổi ${BUOI[l.b].toLowerCase()} - ${SITE[l.s]}:`; if (m != nhom) { nhom = m; s += m + '\n'; }
+      s += `- Tiết ${l.p}, ${l.cn ? 'giờ chủ nhiệm' : 'lớp ' + l.lop + ' (' + l.mon + ')'}: ` + (a ? `${ten(T[a.g])} - ${a.t == 'DT' ? 'Dạy thay' : 'Quản giờ'}` : 'CHƯA CÓ NGƯỜI') + '\n'; } }
   chep(s, 'Đã chép, dán vào Zalo là được'); };
 $('copyE').onclick = () => { const n = $('ngay').value; let s = 'Ngày | Lớp | Môn học | Tiết | Buổi | GV dạy thay\n', g = -1;
   for (const l of can(n).filter(l => D.as[id(n, l)] && l.lop).sort((a, b) => a.g - b.g)) { if (g != l.g) { g = l.g; s += `\nGV nghỉ: ${T[g].n}\n`; }
