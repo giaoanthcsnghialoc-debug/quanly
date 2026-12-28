@@ -109,7 +109,9 @@ function ve() {
     else { const g = goiY(n, l), het = mo.has(k);
       h += g.length ? (het ? g : g.slice(0, 4)).map(c => `<button ${Q ? '' : 'disabled '}class="${c.loai}b" data-k="${k}" data-g="${c.x.i}" data-t="${c.loai}"><span class="tag ${c.loai}">${NH[c.loai]}</span> ${esc(ten(c.x))}<small>${esc(c.ghi)}</small></button>`).join('') + (g.length > 4 ? `<button class="more" data-mo="${k}">${het ? 'Thu gọn' : 'Xem đủ ' + g.length + ' người'}</button>` : '') : '<div class="none">Chưa có người. Cần tự xử lý.</div>'; }
     h += '</div></div>'; }
-  $('ds').innerHTML = h;
+  /* nghỉ cả ngày mà TKB chỉ có tiết một buổi: nói rõ để khỏi tưởng app sót */
+  const trong = t > 6 ? [] : (D.abs[n] || []).filter(a => a.b == 'N').flatMap(a => ['S', 'C'].filter(b => !ds.some(l => l.g == a.g && l.b == b) && ds.some(l => l.g == a.g)).map(b => `Buổi ${BUOI[b].toLowerCase()}: ${ten(T[a.g])} không có tiết theo TKB, không cần phân.`));
+  $('ds').innerHTML = h + trong.map(x => `<p class="khongtiet">${esc(x)}</p>`).join('');
 }
 /* ---------- Lưu: hiện ngay, gửi máy chủ sau; lỗi thì tải lại dữ liệu thật ---------- */
 let hang = Promise.resolve();
