@@ -49,6 +49,7 @@
       item('leave', base + '#/leave', '📝', 'Đơn xin nghỉ', b && b.canDecide ? b.pendingCount : 0) +
       item('thietbi', base + 'thietbi/', '🔬', 'Mượn thiết bị dạy học') +
       item('xeploai', base + 'xeploai/', '🏆', 'Xếp loại thi đua') +
+      item('daythay', base + 'daythay/', '🔁', 'Phân dạy thay') +
       '<div class="sn-h">Cá nhân</div>' +
       item('notif', base + '#/notifications', '🔔', 'Thông báo', b ? b.unread : 0) +
       (b && b.canSubmit ? item('signature', base + '#/signature', '✍️', 'Chữ ký của tôi') : '') +
