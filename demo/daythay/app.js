@@ -210,23 +210,36 @@ async function luuTKB() {
         const l = [g, x.b, x.t, x.p, m ? { '': 'DC', 1: 'PH1', 2: 'PH2' }[m[2]] || x.site : x.site, m ? m[1] : '', m ? m[3] : x.s], q = JSON.stringify(l); if (!co.has(q)) { co.add(q); k.L.push(l); } }
       const la = [...new Set(k.L.filter(l => l[5] && !MON[l[6]]).map(l => l[6]))]; if (la.length) throw new Error('Có tên môn lạ, app chưa biết thuộc bộ môn nào: ' + la.join(', ')); }
     k.ten = $('tenM').value.trim(); if (!k.ten) throw new Error('Nhập tên TKB trước khi lưu.');
-    $('luuT').disabled = true; $('luuT').textContent = 'Đang lưu…'; await api('daythay.tkb', { tkb: k }, true); napTKB(k); await tai($('ngay').value, true); $('ghep').textContent = ''; $('fT3').value = ''; mienTKB(); ve(); bao('Đã lưu ' + k.ten);
+    $('luuT').disabled = true; $('luuT').textContent = 'Đang lưu…'; await api('daythay.tkb', { tkb: k }, true); napTKB(k); await tai($('ngay').value, true); $('ghep').textContent = ''; $('fT3').value = ''; mienTKB(); veQuyen(); ve(); $('phan').hidden = true; bao('Đã lưu ' + k.ten);
   } catch (e) { if ($('luuT')) { $('luuT').disabled = false; $('luuT').textContent = 'Lưu TKB này'; } bao(e.message); } }
 function mienTKB() { $('tenT').textContent = 'Trường THCS Nghĩa Lộc' + (KB ? ', ' + KB.ten : ''); $('ttT').textContent = KB ? `Đang dùng: ${KB.ten} (${KB.T.length} GV, ${KB.L.length} tiết)` : 'Chưa có thời khóa biểu.'; $('fM').length = 1; $('fM').insertAdjacentHTML('beforeend', [...new Set(T.map(x => x.b))].sort((a, b) => a.localeCompare(b, 'vi')).map(x => `<option>${esc(x)}`).join('')); }
-$('luuP').onclick = async () => { try { const r = await api('daythay.topho', { ids: [...$('dsP').querySelectorAll('input:checked')].map(x => x.value) }, true); await tai($('ngay').value, true); ve(); bao('Đã lưu ' + r.toPho.length + ' tổ phó'); } catch (e) { bao(e.message); } };
+const demQ = () => { const c = [...$('dsP').querySelectorAll('input:checked')].map(x => x.dataset.n); $('demQ').textContent = c.length ? `Đang chọn ${c.length} người: ${c.join(', ')}` : 'Chưa chọn ai.'; };
+function veQuyen() { $('dsP').innerHTML = [...B.nguoi].sort((a, b) => (b.tt - a.tt) || a.n.localeCompare(b.n, 'vi')).map(x => `<label><input type="checkbox" value="${esc(x.id)}" data-n="${esc(x.n)}"${B.quyen.includes(x.id) ? ' checked' : ''}><span>${esc(x.n)}${x.tt ? ' <span class="mut">(Tổ trưởng)</span>' : ''}</span></label>`).join(''); demQ();
+  const co = new Set(B.nguoi.map(x => bd(x.n))), la = KB ? KB.T.filter(x => !co.has(bd(x.n))) : []; $('khop').hidden = !la.length;
+  const du = B.nguoi.filter(u => !KB || !tim(u.n)).sort((a, b) => a.n.localeCompare(b.n, 'vi'));
+  $('dsK').innerHTML = la.map((x, i) => `<label>${esc(ten(x))} (${esc(x.b)}, TKB ghi "${esc(x.k)}")<select id="g${i}" data-cu="${esc(x.n)}"><option value="">Chưa ghép</option>${du.map(u => `<option>${esc(u.n)}</option>`).join('')}</select></label>`).join(''); }
+$('dsP').onchange = demQ;
+$('locQ').oninput = () => { const q = bd($('locQ').value); for (const l of $('dsP').children) l.hidden = !bd(l.textContent).includes(q); };
+const quyenHien = () => { document.querySelector('.find').hidden = !B.duocPhan; };
+$('luuP').onclick = async () => { try { const r = await api('daythay.quyen', { ids: [...$('dsP').querySelectorAll('input:checked')].map(x => x.value) }, true); await tai($('ngay').value, true); quyenHien(); veQuyen(); ve(); bao('Đã cấp quyền cho ' + r.quyen.length + ' người'); } catch (e) { bao(e.message); } };
+$('luuK').onclick = async () => { try { const doi = {}; for (const s of $('dsK').querySelectorAll('select')) if (s.value) doi[s.dataset.cu] = s.value; const v = Object.values(doi); if (!v.length) throw new Error('Chưa chọn tài khoản nào để ghép.'); if (new Set(v).size < v.length) throw new Error('Một tài khoản đang được ghép cho 2 GV.');
+  const k = { ...KB, T: KB.T.map(x => doi[x.n] ? { ...x, n: doi[x.n] } : x), ten2: Object.fromEntries(Object.entries(KB.ten2).map(([a, b]) => [a, doi[b] || b])) };
+  await api('daythay.tkb', { tkb: k }, true); napTKB(k); await tai($('ngay').value, true); veQuyen(); ve(); bao('Đã ghép ' + v.length + ' GV'); } catch (e) { bao(e.message); } };
 
 const mucs = ['phan', 'trong', 'tk', 'cd'];
 document.querySelector('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return; for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.v == v); for (const m of mucs) $(m).hidden = m != v;
   if (v == 'trong') { const t = thu($('ngay').value); if (t < 7) $('fT').value = t; veTrong(); } if (v == 'tk') { $('thang').value = $('ngay').value.slice(0, 7); veTK(); } };
+if (ENV === 'PROD') { /* menu dọc dùng chung trên máy tính */
+  const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '../css/sidenav.css'; document.head.append(c);
+  const s = document.createElement('script'); s.src = '../js/sidenav.js'; s.onload = () => { try { window.QLNTSide.mount({ active: 'daythay', base: '../' }); } catch (e) { /* bỏ qua */ } }; document.body.append(s); }
 (async () => {
   const d = new Date(); if (d.getHours() >= 17) d.setDate(d.getDate() + 1); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); $('ngay').value = iso(d);
   try { await tai($('ngay').value, true); } catch (e) { $('cho').textContent = e.message; return; }
   $('cho').hidden = true;
   if (!B.xem) { document.querySelector('nav').hidden = true; $('rieng').hidden = false;
     $('dsR').innerHTML = B.phan.sort((a, b) => a.d + a.b < b.d + b.b ? -1 : 1).map(a => `<div class="ls"><div><h3>${vn(a.d)}, ${BUOI[a.b].toLowerCase()} tiết ${a.p}</h3></div><div><span class="tag ${a.t}">${NH[a.t]}</span> ${esc(a.lop || 'Giờ chủ nhiệm')} ${esc(a.lop ? a.mon : '')}, ${SITE[a.s] || ''}<p class="mut">thay ${esc(a.ab)}</p></div></div>`).join('') || '<p class="mut">Tháng này thầy/cô chưa được phân tiết nào.</p>'; return; }
-  mienTKB(); document.querySelector('.find').hidden = !B.duocPhan;
-  if (B.quanTri) { document.querySelector('[data-v=cd]').hidden = false;
-    $('dsP').innerHTML = B.nguoi.filter(x => !x.tt).sort((a, b) => a.n.localeCompare(b.n, 'vi')).map(x => `<label><input type="checkbox" value="${esc(x.id)}"${B.toPho.includes(x.id) ? ' checked' : ''}>${esc(x.n)}</label>`).join(''); }
+  mienTKB(); quyenHien();
+  if (B.quanTri) { document.querySelector('[data-v=cd]').hidden = false; veQuyen(); }
   if (!KB) { if (B.quanTri) document.querySelector('[data-v=cd]').click(); else { $('cho').hidden = false; $('cho').textContent = 'Chưa có thời khóa biểu. Nhờ quản trị viên nạp trong mục Cài đặt.'; } return; }
   $('phan').hidden = false; ve();
 })();
