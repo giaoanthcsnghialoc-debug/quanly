@@ -222,7 +222,9 @@ function docTKB(xml) { /* mỗi bảng là TKB của một GV */
   out.site = Object.keys(dem).sort((a, b) => dem[b] - dem[a])[0]; for (const x of out) x.site = out.site;
   return out;
 }
-/* ---------- Chọn file, xem trước, bấm Lưu ---------- */
+/* ---------- Thay TKB: chọn file, xem trước, bấm Lưu (bản cũ bị xóa) ---------- */
+$('thayT').onclick = () => $('fT3').click();
+$('huyT').onclick = () => { cho = {}; choK = null; $('ghep').textContent = $('nhacT').textContent = ''; $('tenM').value = ''; $('khungT').hidden = true; };
 let cho = {}, choK = null;
 const khoaCu = () => { const m = new Map(); for (const [a, b] of Object.entries(KB?.ten2 || {})) { const [g, st] = a.split('@'); m.set(khoaTen(g) + (st ? '@' + st : ''), b); } return m; };
 $('fT3').onchange = async () => { const loi = [];
@@ -236,6 +238,7 @@ $('fT3').onchange = async () => { const loi = [];
     } catch (e) { loi.push(f.name + ': ' + (e.message || 'không đọc được')); } }
   $('fT3').value = ''; hienGhep(loi); };
 function hienGhep(loi = []) {
+  $('khungT').hidden = false; $('xongT').textContent = '';
   const du = Object.keys(SITE).filter(s => cho[s]), thieu = Object.keys(SITE).filter(s => !cho[s]);
   const bang = choK ? `<p>${choK.T.length} GV, ${choK.L.length} tiết</p>` : Object.keys(SITE).map(s => `<li>${SITE[s]}: ${cho[s] ? `<b class="DT">đã nhận</b> ${cho[s].gv.size} GV, ${cho[s].length} ô có tiết <span class="mut">(${esc(cho[s].file)})</span>` : '<b class="qua">chưa chọn file</b>'}</li>`).join('');
   const cu = khoaCu(), moi = new Map(); for (const s of du) for (const g of cho[s].gv) if (!cu.has(khoaTen(g) + '@' + s) && !cu.has(khoaTen(g))) moi.set(khoaTen(g), g);
@@ -243,12 +246,12 @@ function hienGhep(loi = []) {
   const ds = KB ? [...KB.T].sort((a, b) => a.n.split(' ').pop().localeCompare(b.n.split(' ').pop(), 'vi')) : [];
   $('ghep').innerHTML = loi.map(x => `<p class="qua">${esc(x)}</p>`).join('') + `<ul class="tt">${bang}</ul>` + (moi.size ? `<p><b>${moi.size} tên viết khác lần trước.</b> Kiểm tra app ghép đúng người chưa, hoặc chọn lại:</p>` : '') + [...moi].map(([k, g], i) => { const d = doan(k); return `<label>TKB ghi "${esc(g)}"${d ? ' (app đoán, thầy xem lại)' : ''}<select id="m${i}" data-g="${esc(g)}" data-k="${esc(k)}"><option value="">Chọn người…</option><option value="+">GV mới (nhập bên dưới)</option>${ds.map(x => `<option${x.n == d ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select><span class="bar" id="h${i}" hidden><input id="n${i}" placeholder="Họ tên GV mới" aria-label="Họ tên GV mới"><select id="c${i}" aria-label="Xưng hô"><option>Cô<option>Thầy</select><select id="k${i}" aria-label="Bộ môn">${BOMON.map(b => `<option>${esc(b)}`).join('')}</select></span></label>`; }).join('');
   for (const e of $('ghep').querySelectorAll('select[data-g]')) e.onchange = () => { $('h' + e.id.slice(1)).hidden = e.value != '+'; };
-  $('nhacT').textContent = choK || !thieu.length ? 'Đã đủ file. Bấm "Lưu thời khóa biểu" để áp dụng.' : du.length ? 'Còn thiếu: ' + thieu.map(s => SITE[s]).join(', ') + '. Chọn thêm file, các file đã nhận vẫn được giữ.' : '';
+  $('nhacT').textContent = choK || !thieu.length ? (KB ? `Đã đủ file. Khi bấm Lưu, "${KB.ten}" sẽ bị xóa và thay bằng bản mới này.` : 'Đã đủ file. Bấm Lưu để áp dụng.') : du.length ? 'Còn thiếu: ' + thieu.map(s => SITE[s]).join(', ') + '. Chọn thêm file, các file đã nhận vẫn được giữ.' : '';
 }
-$('luuT').onclick = async () => { const nut = $('luuT');
+$('luuT').onclick = async () => { const nut = $('luuT'), cu0 = KB?.ten;
   try {
     let k = choK; const thieu = Object.keys(SITE).filter(s => !cho[s]);
-    if (!k) { if (thieu.length == 3) throw new Error('Chưa chọn file nào. Bấm "Chọn tệp" và chọn 3 file TKB trước.'); if (thieu.length) throw new Error('Còn thiếu file của: ' + thieu.map(s => SITE[s]).join(', '));
+    if (!k) { if (thieu.length == 3) throw new Error('Chưa chọn file nào. Bấm "Thay thời khóa biểu" và chọn 3 file TKB trước.'); if (thieu.length) throw new Error('Còn thiếu file của: ' + thieu.map(s => SITE[s]).join(', '));
       k = { T: KB.T.map(x => ({ ...x })), L: [], ten2: { ...KB.ten2 } }; const cu = khoaCu();
       for (const e of $('ghep').querySelectorAll('select[data-g]')) { const i = e.id.slice(1), g = e.dataset.g; let v = e.value; if (!v) throw new Error('Chưa chọn người cho "' + g + '"');
         if (v == '+') { v = $('n' + i).value.normalize('NFC').replace(/\s+/g, ' ').trim(); if (!v) throw new Error('Chưa nhập họ tên cho "' + g + '"'); if (!k.T.some(x => x.n == v)) k.T.push({ n: v, k: g, c: $('c' + i).value, b: $('k' + i).value, q: 0 }); }
@@ -261,10 +264,10 @@ $('luuT').onclick = async () => { const nut = $('luuT');
       const la = [...new Set(k.L.filter(l => l[5] && !MON[l[6]]).map(l => l[6]))]; if (la.length) throw new Error('Có tên môn lạ, app chưa biết thuộc bộ môn nào: ' + la.join(', ')); }
     k.ten = $('tenM').value.trim(); if (!k.ten) throw new Error('Nhập tên thời khóa biểu trước khi lưu.');
     nut.disabled = true; nut.textContent = 'Đang lưu…'; await api('daythay.tkb', { tkb: k }, true); napTKB(k); await tai($('ngay').value, true);
-    cho = {}; choK = null; $('ghep').textContent = ''; $('nhacT').textContent = ''; $('tenM').value = ''; mienTKB(); veQuyen(); ve(); $('phan').hidden = true; $('nhacT').textContent = 'Đã lưu ' + k.ten + '.'; bao('Đã lưu ' + k.ten);
+    cho = {}; choK = null; $('ghep').textContent = ''; $('nhacT').textContent = ''; $('tenM').value = ''; mienTKB(); veQuyen(); ve(); $('phan').hidden = true; $('khungT').hidden = true; $('xongT').textContent = cu0 && cu0 != k.ten ? `Đã thay xong. Đang dùng ${k.ten}; ${cu0} đã xóa.` : `Đã lưu ${k.ten}.`; bao('Đã lưu ' + k.ten);
   } catch (e) { $('nhacT').textContent = e.message; bao(e.message); }
   nut.disabled = false; nut.textContent = 'Lưu thời khóa biểu'; };
-function mienTKB() { $('tenT').textContent = 'Trường THCS Nghĩa Lộc' + (KB ? ', ' + KB.ten : ''); $('ttT').textContent = KB ? `Đang dùng: ${KB.ten} (${new Set(KB.L.map(l => l[0])).size} GV, ${KB.L.length} tiết)` : 'Chưa có thời khóa biểu.'; $('fM').length = 1; $('fM').insertAdjacentHTML('beforeend', [...new Set(T.map(x => x.b))].sort((a, b) => a.localeCompare(b, 'vi')).map(x => `<option>${esc(x)}`).join('')); }
+function mienTKB() { $('thayT').textContent = KB ? 'Thay thời khóa biểu' : 'Chọn file thời khóa biểu'; $('tenT').textContent = 'Trường THCS Nghĩa Lộc' + (KB ? ', ' + KB.ten : ''); $('ttT').textContent = KB ? `Đang dùng: ${KB.ten} (${new Set(KB.L.map(l => l[0])).size} GV, ${KB.L.length} tiết)` : 'Chưa có thời khóa biểu.'; $('fM').length = 1; $('fM').insertAdjacentHTML('beforeend', [...new Set(T.map(x => x.b))].sort((a, b) => a.localeCompare(b, 'vi')).map(x => `<option>${esc(x)}`).join('')); }
 const demQ = () => { const c = [...$('dsP').querySelectorAll('input:checked')].map(x => x.dataset.n); $('demQ').textContent = c.length ? `Đang chọn ${c.length} người: ${c.join(', ')}` : 'Chưa chọn ai.'; };
 function veQuyen() { $('dsP').innerHTML = [...B.nguoi].sort((a, b) => (b.tt - a.tt) || a.n.localeCompare(b.n, 'vi')).map(x => `<label><input type="checkbox" value="${esc(x.id)}" data-n="${esc(x.n)}"${B.quyen.includes(x.id) ? ' checked' : ''}><span>${esc(x.n)}${x.tt ? ' <span class="mut">(Tổ trưởng)</span>' : ''}</span></label>`).join(''); demQ();
   const co = new Set(B.nguoi.map(x => bd(x.n))), la = KB ? KB.T.filter(x => !co.has(bd(x.n))) : []; $('khop').hidden = !la.length;
