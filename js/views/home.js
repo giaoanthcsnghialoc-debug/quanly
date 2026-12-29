@@ -1,6 +1,6 @@
 import { warmModules, getStats } from '../warm.js';
 // Trang chủ theo vai trò: giáo viên, người duyệt (HT/PHT được ủy quyền), quản lý (PHT, tổ trưởng, HT), quản trị.
-import { api, apiSWR } from '../api.js';
+import { api, apiSWR, swrGet, swrPut } from '../api.js';
 import { h, icon, statusBadge, fmtDays, viDateTime, SESSION_VI } from '../ui.js';
 import { state, layout, isManager, isAdmin, has, updateBadges, go } from '../app.js';
 import { installCard } from '../install.js';
@@ -48,6 +48,7 @@ function drawHome(page, b, d) {
   hello.classList.add('mob-only');
   page.append(dashHead(b));
   page.append(kpiRow(b, d));
+  page.append(absentCard());
   page.append(dashGrid(b, d));
   page.append(hello);
 
@@ -104,7 +105,7 @@ function drawHome(page, b, d) {
   if (d.manager) {
     const mg = d.manager;
     colSide.append(h('section.card',
-      h('div.card-title', h('h2', 'Nghỉ hôm nay'), h('span.days-pill', String(mg.absentToday.length) + ' người')),
+      h('div.card-title', h('h2', 'Có đơn nghỉ hôm nay'), h('span.days-pill', String(mg.absentToday.length) + ' người')),
       mg.byCampusToday.length ? h('div.chips', { style: { marginBottom: '10px' } }, mg.byCampusToday.map((c) => h('span.chip', c.name + ': ' + c.count))) : null,
       mg.absentToday.length ? h('div.list', mg.absentToday.map((l) => leaveRow(l, 'today'))) : h('div.empty', 'Hôm nay không có ai nghỉ.')));
     colSide.append(h('section.card',
@@ -185,7 +186,7 @@ function kpiRow(b, d) {
   const tXl = tile('xeploai/', '🏆', '#b45309', 'xl');
   // Đơn xin nghỉ: có sẵn ở trang chủ
   if (d.decider) set(tLeave, String(d.decider.pendingCount), 'Đơn xin nghỉ chờ duyệt', d.decider.overdue ? d.decider.overdue + ' đơn chờ quá 24 giờ' : 'Bấm để xem và duyệt');
-  else if (d.manager) set(tLeave, String(d.manager.absentToday.length), 'Người nghỉ hôm nay', d.manager.upcoming.length + ' lịch nghỉ trong 7 ngày tới');
+  else if (d.manager) set(tLeave, String(d.manager.absentToday.length), 'Người có đơn nghỉ hôm nay', d.manager.upcoming.length + ' lịch nghỉ trong 7 ngày tới');
   else if (d.mine) set(tLeave, String(d.mine.pending), 'Đơn của tôi đang chờ duyệt', 'Đã duyệt: ' + d.mine.approved + ' · Từ chối: ' + d.mine.rejected);
   else set(tLeave, '–', 'Đơn xin nghỉ', '');
   const tk = (String(localStorage.getItem(/\/demo(\/|$)/.test(location.pathname) ? 'qlnt_demo_token' : 'qlnt_token') || '')).slice(-12);
@@ -245,7 +246,7 @@ function dashGrid(b, d) {
     c1 = dcard('Đơn chờ duyệt', '#/approvals', 'Duyệt đơn', list.length ? h('div.list', list.map((l) => leaveRow(l, 'waiting'))) : dempty('Không có đơn nào đang chờ duyệt.'));
   } else if (d.manager) {
     const mg = d.manager;
-    c1 = dcard('Nghỉ hôm nay (' + mg.absentToday.length + ' người)', '#/school', 'Toàn trường',
+    c1 = dcard('Có đơn nghỉ hôm nay (' + mg.absentToday.length + ' người)', '#/school', 'Toàn trường',
       [mg.byCampusToday.length ? h('div.chips', { style: { marginBottom: '8px' } }, mg.byCampusToday.map((c) => h('span.chip', c.name + ': ' + c.count))) : null,
         mg.absentToday.length ? h('div.list', mg.absentToday.slice(0, 5).map((l) => leaveRow(l, 'today'))) : dempty('Hôm nay không có ai nghỉ.')]);
   } else if (d.mine) {
@@ -297,4 +298,53 @@ function dashGrid(b, d) {
     }).catch(() => b4.replaceChildren(dempty('Chưa tải được thông báo.')));
   }
   return grid;
+}
+
+/* ---------- GV nghỉ hôm nay (gộp đơn đã duyệt + GV thêm tay ở Phân dạy thay) ----------
+ * Máy chủ chỉ trả danh sách này cho quản trị, BGH, tổ trưởng và người được cấp quyền phân dạy thay; người khác không thấy ô. */
+const boDau = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+const homNay = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+function tinhNghi(r, n) {
+  if (!r.xem) return { d: n, xem: false, at: Date.now() };
+  const k = r.tkb, thu = new Date(n + 'T12:00:00').getDay() + 1, ds = new Map();
+  if (!k) return { d: n, xem: true, ds: [] };
+  const tim = (ten) => { const x = boDau(ten); return k.T.findIndex((g) => boDau(g.n) === x); };
+  for (const l of r.don || []) {
+    const i = tim(l.n); if (i < 0 || n < l.tu || n > l.den) continue;
+    const s = !(n === l.tu && l.b1 === 'PM'), c = !(n === l.den && l.b2 === 'AM'); if (!s && !c) continue;
+    const b = s && c ? 'N' : s ? 'S' : 'C', cu = ds.get(i);
+    ds.set(i, cu && cu !== b ? 'N' : b);
+  }
+  const don = new Set(ds.keys());
+  for (const x of r.nghi || []) if (x.d === n) for (const a of x.ds) { const i = tim(a.n); if (i >= 0 && !don.has(i)) ds.set(i, a.b); }
+  const daPhan = new Set((r.phan || []).filter((a) => a.d === n && a.g).map((a) => [a.b, a.p, tim(a.ab)].join('|')));
+  return { d: n, xem: true, ds: [...ds].map(([i, b]) => {
+    // Tiết cần người: tiết có lớp hoặc giờ chủ nhiệm (không tính chào cờ, SHDC chung) – giống trang Phân dạy thay
+    const t = k.L.filter((l) => l[0] === i && l[2] === thu && (b === 'N' || l[1] === b) && (l[5] || /CN ?\d|HĐTN/.test(l[6])));
+    return { n: (k.T[i].c ? k.T[i].c + ' ' : '') + k.T[i].n, b, t: t.length, x: t.filter((l) => daPhan.has([l[1], l[3], i].join('|'))).length };
+  }) };
+}
+let dangTaiNghi = null;
+function absentCard() {
+  const desk = isDesk(), n = homNay(), box = h('section' + (desk ? '.dcard' : '.card'), { 'aria-live': 'polite' });
+  box.style.display = 'none';
+  const ve = (v) => {
+    if (!v || v.d !== n) return;
+    box.style.display = v.xem ? '' : 'none'; if (!v.xem) return;
+    const ds = v.ds, con = ds.reduce((s, a) => s + a.t - a.x, 0), buoi = { N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' };
+    const rows = ds.slice(0, 8).map((a) => {
+      const phu = [buoi[a.b] + ' · ', !a.t ? 'không có tiết' : a.x < a.t ? h('b', { style: { color: '#c2410c' } }, 'còn ' + (a.t - a.x) + '/' + a.t + ' tiết chưa phân') : 'đã phân đủ ' + a.t + ' tiết'];
+      return desk ? drow(a.n, phu, 'daythay/') : h('a.list-item', { href: 'daythay/' }, h('div.grow', h('span.title', a.n), h('div.sub', phu)), h('span.chev', icon('chev')));
+    });
+    const than = ds.length ? h(desk ? 'div' : 'div.list', rows, ds.length > 8 ? h('div.dmore.tiny', '… và ' + (ds.length - 8) + ' giáo viên khác') : null) : h(desk ? 'div.dempty' : 'div.empty', 'Hôm nay chưa có giáo viên nghỉ.');
+    const tieuDe = ds.length ? 'Hôm nay có ' + ds.length + ' GV nghỉ' + (con ? ', còn ' + con + ' tiết chưa phân' : '') : 'GV nghỉ hôm nay';
+    const xem = h('a.dcard-more', { href: 'daythay/' }, 'Phân dạy thay ›');
+    box.replaceChildren(...(desk ? [h('div.dcard-h', h('h2', tieuDe), xem), h('div.dcard-b', than)] : [h('h2', { style: { marginBottom: '10px' } }, tieuDe), than]));
+  };
+  const cu = swrGet('home.gvnghi', {});
+  ve(cu);
+  if (cu && cu.d === n && !cu.xem && Date.now() - (cu.at || 0) < 6 * 3600e3) return box;   // GV thường: không hỏi máy chủ lại liên tục
+  dangTaiNghi = dangTaiNghi || api('daythay.get', { tu: n, den: n, tkb: true }).then((r) => { const v = tinhNghi(r, n); swrPut('home.gvnghi', {}, v); return v; }).finally(() => { setTimeout(() => { dangTaiNghi = null; }, 15000); });
+  dangTaiNghi.then(ve).catch(() => {});
+  return box;
 }
