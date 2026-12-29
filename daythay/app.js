@@ -125,8 +125,23 @@ function ve() {
   $('ds').innerHTML = h + trong.map(x => `<p class="khongtiet">${esc(x)}</p>`).join('');
 }
 /* ---------- Lưu: hiện ngay, gửi máy chủ sau; lỗi thì tải lại dữ liệu thật ---------- */
-let hang = Promise.resolve();
-function gui(action, payload) { $('txt').hidden = true; ve(); hang = hang.then(() => api(action, payload, true)).catch(async e => { bao(e.message); try { await tai($('ngay').value, true); ve(); } catch (x) { /* giữ màn hình */ } }); return hang; }
+let ton = [], dangGui = null, loiLuu = '', hen = 0; /* ton: việc chưa gửi xong, giữ đúng thứ tự */
+function tinLuu() { const e = $('luuP2'), g = new Date().toTimeString().slice(0, 5); e.textContent = loiLuu ? `Chưa lưu được lúc ${g}. ${loiLuu}` : ton.length ? 'Đang lưu…' : `Đã lưu lúc ${g}`; e.className = loiLuu ? 'loi' : ton.length ? 'mut' : 'DT'; }
+addEventListener('beforeunload', e => { if (ton.length) e.preventDefault(); });
+addEventListener('online', () => guiTiep());
+function gui(action, payload) { $('txt').hidden = true; ve(); ton.push([action, payload]); if (!loiLuu) tinLuu(); return guiTiep(); }
+function guiTiep() { clearTimeout(hen); return dangGui ??= (async () => {
+  let lai = !!loiLuu, hong = '';
+  while (ton.length) {
+    try { await api(...ton[0], true); ton.shift(); }
+    catch (e) {
+      if (/^Không kết nối/.test(e.message)) { loiLuu = 'Mất kết nối, app sẽ tự gửi lại. Đừng đóng trang này.'; tinLuu(); hen = setTimeout(guiTiep, 8000); return; }
+      ton = []; lai = true; hong = e.message + ' Xem lại phân công bên dưới.'; bao(e.message);
+    }
+  }
+  loiLuu = hong; tinLuu();
+  if (lai) try { await tai($('ngay').value, true); ve(); } catch (x) { /* giữ màn hình */ }
+})().finally(() => { dangGui = null; if (ton.length && !loiLuu) guiTiep(); }); }
 const goi = k => { const [d, b, p, g] = k.split('|'), a = D.as[k], l = at(+g, b, thu(d)).find(y => y.p == p) || {}; return { d, b, p: +p, ab: T[g].n, g: a ? T[a.g].n : '', t: a ? a.t : '', lop: l.lop, mon: l.mon, s: l.s }; };
 const luuPhan = ks => gui('daythay.save', { items: ks.map(goi) });
 function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã phân không còn hợp lệ */
