@@ -34,6 +34,7 @@ h2{font-size:18px;margin:20px 0 8px}
 .cs .DTb{border-color:var(--dt);background:var(--dts)}.cs .QGb{border-color:var(--qg);background:var(--qgs)}.cs .more{border-style:dashed;border-width:1px;color:var(--pri)}
 .done{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:10px;padding:8px 12px;width:100%}.done.DTd{background:var(--dts)}.done.QGd{background:var(--qgs)}.done b{font-size:17px}.done button{margin-left:auto}
 .none{color:var(--bad);background:var(--bads);font-weight:700;border-radius:10px;padding:10px 12px;width:100%}
+.qua{color:var(--bad)!important;font-weight:700}.cs .nhieu{border-style:dashed;opacity:.85}.tong td{font-weight:700;background:var(--s2)}.done .qua{font-size:14px}
 .khongtiet{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:10px 0}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f1b33;color:#fff;border-radius:10px;padding:10px 16px;z-index:9;width:max-content;max-width:92vw}
 #txt{width:100%;min-height:180px;font:inherit;background:var(--sf);color:inherit;border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
@@ -59,7 +60,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;background:var(--sf)}t
 <div class="fr"><h3>Thời khóa biểu</h3><p id="ttT" class="mut"></p><p style="margin:8px 0">Khi có TKB mới, chọn cùng lúc các file Word TKB giáo viên của cả 3 điểm trường (tên file có chữ PH1, PH2; file còn lại là Điểm chính).</p><input type="file" id="fT3" multiple accept=".docx,.json"><div id="ghep"></div></div>
 <div class="fr" id="khop" hidden><h3>GV trong TKB chưa khớp tài khoản</h3><p class="mut">Chọn đúng tài khoản để app tự nhận đơn xin nghỉ của các GV này.</p><div id="dsK"></div><button class="main" id="luuK">Lưu ghép tên</button></div>
 <div class="fr"><h3>Phân quyền</h3><p class="mut">Đánh dấu tổ trưởng, tổ phó được phân dạy thay rồi bấm Lưu. Người không được đánh dấu chỉ xem được tiết của mình (BGH xem được toàn trường).</p><p id="demQ" style="margin:8px 0;font-weight:600"></p><input id="locQ" placeholder="Tìm tên…" autocomplete="off" aria-label="Tìm tên để phân quyền"><div id="dsP" class="tp"></div><button class="main" id="luuP">Lưu phân quyền</button></div></section>
-<section id="tk" hidden><div class="bar"><label>Tháng<input type="month" id="thang"></label></div><div id="bang"></div></section>
+<section id="tk" hidden><div class="bar"><label>Xem theo<select id="kieuTK"><option value="T">Tuần<option value="M">Tháng</select></label><label>Chọn ngày<input type="date" id="mocTK"></label><button id="truocTK">‹ Trước</button><button id="sauTK">Sau ›</button></div><p id="tenKy" style="margin-top:12px;font-weight:700"></p><div id="bang"></div></section>
 <p id="cho" class="mut" role="status">Đang tải dữ liệu…</p>
 <p class="cuoi"><a href="../">‹ Về trang chủ</a></p></main><div id="msg" role="status" hidden></div>
 <script src="app.js"></script></body></html>
