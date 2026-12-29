@@ -52,13 +52,13 @@ const id = (n, l) => [n, l.b, l.p, l.g].join('|');
 const nghi = (n, g, b) => (D.abs[n] || []).some(a => a.g == g && (a.b == 'N' || a.b == b));
 const tim = n => { const k = bd(n); return T.find(x => bd(x.n) == k); };
 
-function dungNgay(n) { /* gộp đơn đã duyệt + GV thêm tay */
-  const o = {};
+function dungNgay(n) { /* gộp đơn đã duyệt + GV thêm tay; D.abs xếp người thêm SAU CÙNG lên ĐẦU, D.tay lưu theo thứ tự thêm */
+  const o = new Map();
   for (const l of B.don || []) { if (n < l.tu || n > l.den) continue; const x = tim(l.n); if (!x) continue;
     const s = !(n == l.tu && l.b1 == 'PM'), c = !(n == l.den && l.b2 == 'AM'); if (!s && !c) continue;
-    const b = s && c ? 'N' : s ? 'S' : 'C'; o[x.i] = { g: x.i, b: o[x.i] && o[x.i].b != b ? 'N' : b, don: true }; }
-  for (const a of D.tay[n] || []) { const x = tim(a.n); if (x && !o[x.i]) o[x.i] = { g: x.i, b: a.b }; }
-  D.abs[n] = Object.values(o);
+    const b = s && c ? 'N' : s ? 'S' : 'C', cu = o.get(x.i); o.set(x.i, { g: x.i, b: cu && cu.b != b ? 'N' : b, don: true }); }
+  for (const a of D.tay[n] || []) { const x = tim(a.n); if (x && !o.has(x.i)) o.set(x.i, { g: x.i, b: a.b }); }
+  D.abs[n] = [...o.values()].reverse();
 }
 async function tai(n, cu) {
   const m = n.slice(0, 7); if (!cu && thangTai == m) { dungNgay(n); return; }
@@ -152,7 +152,7 @@ const luuPhan = ks => gui('daythay.save', { items: ks.map(goi) });
 const den = g => $('ng' + g)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 $('con').onclick = e => { const g = e.target.closest('button')?.dataset.den; if (g) den(g); };
 function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã phân không còn hợp lệ */
-  D.tay[n] = D.abs[n].filter(a => !a.don).map(a => ({ n: T[a.g].n, b: a.b }));
+  D.tay[n] = D.abs[n].filter(a => !a.don).map(a => ({ n: T[a.g].n, b: a.b })).reverse();
   const ok = new Set(can(n).map(l => id(n, l))), bo = Object.keys(D.as).filter(k => k.startsWith(n + '|') && (!ok.has(k) || nghi(n, D.as[k].g, k.split('|')[1])));
   const mat = bo.filter(k => ok.has(k)); if (mat.length) bao(`${ten(T[D.as[mat[0]].g])} đang được phân ${mat.length} tiết trong ngày này. Đã bỏ ra, cần chọn người khác.`);
   for (const k of bo) delete D.as[k];
@@ -182,7 +182,7 @@ $('tim').oninput = () => { const q = bd($('tim').value).split(' ').filter(Boolea
   const r = q.length ? T.filter(x => !co.includes(x.i) && q.every(w => bd(x.n + ' ' + x.k + ' ' + x.b).split(/[\s.()]+/).some(y => y.startsWith(w)))).slice(0, 12) : [];
   $('sg').hidden = !q.length; $('sg').innerHTML = r.map(x => `<button data-g="${x.i}">${esc(ten(x))} <span class="mut">${esc(x.b)}</span></button>`).join('') || '<p class="mut" style="padding:12px">Không tìm thấy</p>'; };
 $('tim').onkeydown = e => { if (e.key == 'Enter') { e.preventDefault(); $('sg').querySelector('button')?.click(); } if (e.key == 'Escape') $('sg').hidden = true; };
-$('sg').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = $('ngay').value; (D.abs[n] ??= []).push({ g: +b.dataset.g, b: 'N' }); $('tim').value = ''; $('sg').hidden = true; $('tim').blur(); luuNghi(n); setTimeout(() => den(b.dataset.g), 350); /* chờ bàn phím điện thoại đóng */ };
+$('sg').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = $('ngay').value; (D.abs[n] ??= []).unshift({ g: +b.dataset.g, b: 'N' }); $('tim').value = ''; $('sg').hidden = true; $('tim').blur(); luuNghi(n); setTimeout(() => den(b.dataset.g), 350); /* chờ bàn phím điện thoại đóng */ };
 document.addEventListener('click', e => { if (!e.target.closest('.find')) $('sg').hidden = true; });
 
 function veTrong(){const t=+$('fT').value,b=$('fB').value,s=$('fS').value,m=$('fM').value;
