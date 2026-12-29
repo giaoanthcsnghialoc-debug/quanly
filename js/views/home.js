@@ -318,7 +318,7 @@ function tinhNghi(r, n) {
   const don = new Set(ds.keys());
   for (const x of r.nghi || []) if (x.d === n) for (const a of x.ds) { const i = tim(a.n); if (i >= 0 && !don.has(i)) ds.set(i, a.b); }
   const daPhan = new Set((r.phan || []).filter((a) => a.d === n && a.g).map((a) => [a.b, a.p, tim(a.ab)].join('|')));
-  return { d: n, xem: true, ds: [...ds].map(([i, b]) => {
+  return { d: n, xem: true, ds: [...ds].reverse().map(([i, b]) => {
     // Tiết cần người: tiết có lớp hoặc giờ chủ nhiệm (không tính chào cờ, SHDC chung) – giống trang Phân dạy thay
     const t = k.L.filter((l) => l[0] === i && l[2] === thu && (b === 'N' || l[1] === b) && (l[5] || /CN ?\d|HĐTN/.test(l[6])));
     return { n: (k.T[i].c ? k.T[i].c + ' ' : '') + k.T[i].n, b, t: t.length, x: t.filter((l) => daPhan.has([l[1], l[3], i].join('|'))).length };
@@ -332,14 +332,25 @@ function absentCard() {
     if (!v || v.d !== n) return;
     box.style.display = v.xem ? '' : 'none'; if (!v.xem) return;
     const ds = v.ds, con = ds.reduce((s, a) => s + a.t - a.x, 0), buoi = { N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' };
+    if (!desk) {   // điện thoại: một ô thấp, tên ngắn trên một dòng, để không đẩy các phân hệ xuống dưới
+      const ngan = (x) => { const m = /^(\S+) .*?(\S+)( \([^)]*\))?$/.exec(x); return m ? m[1] + ' ' + m[2] + (m[3] || '') : x; };
+      const cat = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+      box.style.padding = '0';
+      box.replaceChildren(h('a.list-item', { href: 'daythay/', style: { border: '0', padding: '10px 14px' } },
+        h('div.grow', { style: { minWidth: '0' } },
+          h('span.title', ds.length ? ds.length + ' GV nghỉ' + (con ? '' : ' hôm nay') : 'Hôm nay chưa có GV nghỉ', con ? h('span', { style: { color: '#c2410c' } }, ' · còn ' + con + ' tiết chưa phân') : null),
+          ds.length ? h('div.sub', { style: cat }, ds.map((a) => ngan(a.n)).join(', ')) : null),
+        h('span.chev', icon('chev'))));
+      return;
+    }
     const rows = ds.slice(0, 8).map((a) => {
       const phu = [buoi[a.b] + ' · ', !a.t ? 'không có tiết' : a.x < a.t ? h('b', { style: { color: '#c2410c' } }, 'còn ' + (a.t - a.x) + '/' + a.t + ' tiết chưa phân') : 'đã phân đủ ' + a.t + ' tiết'];
-      return desk ? drow(a.n, phu, 'daythay/') : h('a.list-item', { href: 'daythay/' }, h('div.grow', h('span.title', a.n), h('div.sub', phu)), h('span.chev', icon('chev')));
+      return drow(a.n, phu, 'daythay/');
     });
-    const than = ds.length ? h(desk ? 'div' : 'div.list', rows, ds.length > 8 ? h('div.dmore.tiny', '… và ' + (ds.length - 8) + ' giáo viên khác') : null) : h(desk ? 'div.dempty' : 'div.empty', 'Hôm nay chưa có giáo viên nghỉ.');
+    const than = ds.length ? h('div', rows, ds.length > 8 ? h('div.dmore', '… và ' + (ds.length - 8) + ' giáo viên khác') : null) : h('div.dempty', 'Hôm nay chưa có giáo viên nghỉ.');
     const tieuDe = ds.length ? 'Hôm nay có ' + ds.length + ' GV nghỉ' + (con ? ', còn ' + con + ' tiết chưa phân' : '') : 'GV nghỉ hôm nay';
     const xem = h('a.dcard-more', { href: 'daythay/' }, 'Phân dạy thay ›');
-    box.replaceChildren(...(desk ? [h('div.dcard-h', h('h2', tieuDe), xem), h('div.dcard-b', than)] : [h('h2', { style: { marginBottom: '10px' } }, tieuDe), than]));
+    box.replaceChildren(h('div.dcard-h', h('h2', tieuDe), xem), h('div.dcard-b', than));
   };
   const cu = swrGet('home.gvnghi', {});
   ve(cu);
