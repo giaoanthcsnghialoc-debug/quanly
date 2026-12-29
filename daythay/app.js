@@ -57,7 +57,7 @@ function dungNgay(n) { /* gộp đơn đã duyệt + GV thêm tay; D.abs xếp n
   for (const l of B.don || []) { if (n < l.tu || n > l.den) continue; const x = tim(l.n); if (!x) continue;
     const s = !(n == l.tu && l.b1 == 'PM'), c = !(n == l.den && l.b2 == 'AM'); if (!s && !c) continue;
     const b = s && c ? 'N' : s ? 'S' : 'C', cu = o.get(x.i); o.set(x.i, { g: x.i, b: cu && cu.b != b ? 'N' : b, don: true }); }
-  for (const a of D.tay[n] || []) { const x = tim(a.n); if (x && !o.has(x.i)) o.set(x.i, { g: x.i, b: a.b }); }
+  for (const a of D.tay[n] || []) { const x = tim(a.n), co = x && o.get(x.i); if (co) co.l ||= a.l; else if (x && !a.d) o.set(x.i, { g: x.i, b: a.b, l: a.l }); }
   D.abs[n] = [...o.values()].reverse();
 }
 async function tai(n, cu) {
@@ -113,7 +113,7 @@ function ve() {
   let h = ''; const thieu = [];
   /* gom theo từng GV nghỉ: tên ở đầu khung, các tiết của người đó nằm bên trong */
   for (const v of t > 6 ? [] : D.abs[n] || []) { const cua = ds.filter(l => l.g == v.g), con = cua.filter(l => !D.as[id(n, l)]).length; let b = '';
-    if (con) thieu.push([v.g, con]); h += `<section class="ng" id="ng${v.g}"><h2><span class="nhan">GV NGHỈ</span> ${esc(ten(T[v.g]))}<span class="phu">${{ N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' }[v.b]}, ${!cua.length ? 'không có tiết cần phân' : cua.length + ' tiết, ' + (con ? `<b class="qua">còn ${con} tiết chưa phân</b>` : 'đã phân đủ')}</span></h2>`;
+    if (con) thieu.push([v.g, con]); h += `<section class="ng" id="ng${v.g}"><h2><span class="nhan">GV NGHỈ</span> ${esc(ten(T[v.g]))}<span class="phu">${{ N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' }[v.b]}, ${!cua.length ? 'không có tiết cần phân' : cua.length + ' tiết, ' + (con ? `<b class="qua">còn ${con} tiết chưa phân</b>` : 'đã phân đủ')}</span></h2>` + (Q ? `<label class="ly">Lý do nghỉ<input data-ly="${v.g}" value="${esc(v.l || '')}" maxlength="100" list="dsLy" enterkeyhint="done" autocomplete="off" placeholder="Ví dụ: Việc riêng gia đình"></label>` : v.l ? `<p class="ly">Lý do nghỉ: ${esc(v.l)}</p>` : '');
   for (const l of cua) { const k = id(n, l), a = D.as[k];
     if (b != l.b) { b = l.b; h += `<h3 class="bu">Buổi ${BUOI[b].toLowerCase()}</h3>`; }
     h += `<div class="ls"><div><h4>Tiết ${l.p}: ${esc(nd(l))}</h4><p class="mut">${SITE[l.s]}</p></div><div class="cs">`;
@@ -132,7 +132,7 @@ function ve() {
 /* ---------- Lưu: hiện ngay, gửi máy chủ sau; lỗi thì tải lại dữ liệu thật ---------- */
 let ton = [], dangGui = null, loiLuu = '', hen = 0; /* ton: việc chưa gửi xong, giữ đúng thứ tự */
 function tinLuu() { const e = $('luuP2'), g = new Date().toTimeString().slice(0, 5); e.textContent = loiLuu ? `Chưa lưu được lúc ${g}. ${loiLuu}` : ton.length ? 'Đang lưu…' : `Đã lưu lúc ${g}`; e.className = loiLuu ? 'loi' : ton.length ? 'mut' : 'DT'; }
-addEventListener('beforeunload', e => { if (ton.length) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (ton.length || choLyDo) e.preventDefault(); });
 addEventListener('online', () => guiTiep());
 function gui(action, payload) { $('txt').hidden = true; ve(); ton.push([action, payload]); if (!loiLuu) tinLuu(); return guiTiep(); }
 function guiTiep() { clearTimeout(hen); return dangGui ??= (async () => {
@@ -151,14 +151,23 @@ const goi = k => { const [d, b, p, g] = k.split('|'), a = D.as[k], l = at(+g, b,
 const luuPhan = ks => gui('daythay.save', { items: ks.map(goi) });
 const den = g => $('ng' + g)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 $('con').onclick = e => { const g = e.target.closest('button')?.dataset.den; if (g) den(g); };
+const xepTay = n => D.tay[n] = D.abs[n].filter(a => !a.don || a.l).map(a => ({ n: T[a.g].n, b: a.b, ...a.l && { l: a.l }, ...a.don && { d: 1 } })).reverse();
+/* Lý do nghỉ: lưu khi ngừng gõ, không vẽ lại trang để khỏi mất chỗ đang gõ hoặc hụt cú bấm kế tiếp */
+let choLyDo = null, henLyDo = 0;
+function luuLyDo() { clearTimeout(henLyDo); const n = choLyDo; if (!n) return; choLyDo = null; ton.push(['daythay.nghi', { d: n, ds: xepTay(n) }]); if (!loiLuu) tinLuu(); guiTiep(); }
+$('ds').oninput = e => { const g = e.target.dataset.ly; if (g == null) return; const n = $('ngay').value, a = D.abs[n].find(x => x.g == g); if (!a) return;
+  a.l = e.target.value.trim(); $('txt').hidden = true; choLyDo = n; clearTimeout(henLyDo); henLyDo = setTimeout(luuLyDo, 900); };
+$('ds').onchange = e => { if (e.target.dataset.ly != null) luuLyDo(); };
+$('ds').onkeydown = e => { if (e.key == 'Enter' && e.target.dataset.ly != null) e.target.blur(); };
 function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã phân không còn hợp lệ */
-  D.tay[n] = D.abs[n].filter(a => !a.don).map(a => ({ n: T[a.g].n, b: a.b })).reverse();
+  if (choLyDo == n) { choLyDo = null; clearTimeout(henLyDo); }
+  xepTay(n);
   const ok = new Set(can(n).map(l => id(n, l))), bo = Object.keys(D.as).filter(k => k.startsWith(n + '|') && (!ok.has(k) || nghi(n, D.as[k].g, k.split('|')[1])));
   const mat = bo.filter(k => ok.has(k)); if (mat.length) bao(`${ten(T[D.as[mat[0]].g])} đang được phân ${mat.length} tiết trong ngày này. Đã bỏ ra, cần chọn người khác.`);
   for (const k of bo) delete D.as[k];
   if (bo.length) luuPhan(bo); gui('daythay.nghi', { d: n, ds: D.tay[n] });
 }
-$('ngay').onchange = async () => { $('txt').hidden = true; const n = $('ngay').value; if (!n) return; try { await tai(n); ve(); } catch (e) { bao(e.message); } };
+$('ngay').onchange = async () => { luuLyDo(); $('txt').hidden = true; const n = $('ngay').value; if (!n) return; try { await tai(n); ve(); } catch (e) { bao(e.message); } };
 $('abs').onchange = e => { const n = $('ngay').value; D.abs[n][e.target.dataset.i].b = e.target.value; luuNghi(n); };
 $('abs').onclick = e => { const i = e.target.dataset.x; if (i == null) return; const n = $('ngay').value; D.abs[n].splice(i, 1); luuNghi(n); };
 $('ds').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return;
@@ -170,7 +179,7 @@ $('auto').onclick = () => { const n = $('ngay').value, ks = []; let th = 0;
 async function chep(s, loi) { $('txt').value = s; $('txt').hidden = false; $('txt').style.height = 'auto'; $('txt').style.height = Math.min($('txt').scrollHeight + 4, 520) + 'px'; try { await navigator.clipboard.writeText(s); bao(loi); } catch (e) { $('txt').select(); bao('Chọn và chép nội dung trong khung'); } }
 /* Tin Zalo: gom theo từng GV nghỉ, chỉ dùng chữ (biểu tượng màu không hiện được trên một số máy) */
 $('copy').onclick = () => { const n = $('ngay').value, ds = can(n); let s = `PHÂN CÔNG DẠY THAY\nThứ ${thu(n)}, ngày ${vn(n)}\n`;
-  for (const g of new Set(ds.map(l => l.g))) { s += `\nGV NGHỈ: ${ten(T[g])}\n`; let nhom = '';
+  for (const g of new Set(ds.map(l => l.g))) { const ly = D.abs[n].find(a => a.g == g)?.l; s += `\nGV NGHỈ: ${ten(T[g])}${ly ? ` (${ly})` : ''}\n`; let nhom = '';
     for (const l of ds.filter(l => l.g == g)) { const a = D.as[id(n, l)], m = `Buổi ${BUOI[l.b].toLowerCase()} - ${SITE[l.s]}:`; if (m != nhom) { nhom = m; s += m + '\n'; }
       s += `- Tiết ${l.p}, ${l.cn ? 'giờ chủ nhiệm' : 'lớp ' + l.lop + ' (' + l.mon + ')'}: ` + (a ? `${ten(T[a.g])} - ${a.t == 'DT' ? 'Dạy thay' : 'Quản giờ'}` : 'CHƯA CÓ NGƯỜI') + '\n'; } }
   chep(s, 'Đã chép, dán vào Zalo là được'); };
