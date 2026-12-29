@@ -110,19 +110,23 @@ function ve() {
   const xong = ds.filter(l => D.as[id(n, l)]).length;
   $('tom').textContent = t > 6 ? 'Ngày này không có trong TKB (thứ 2 đến thứ 6).' : ds.length ? `Thứ ${t}, ${vn(n)}: ${ds.length} tiết cần người, đã phân ${xong}` : `Thứ ${t}, ${vn(n)}: ` + ((D.abs[n] || []).length ? 'GV nghỉ không có tiết nào cần thay.' : 'chưa có GV nghỉ.');
   const W = demTuan(n); $('auto').hidden = !Q || xong == ds.length; $('copy').hidden = $('copyE').hidden = !xong;
-  let b = '', h = '';
-  for (const l of ds) { const k = id(n, l), a = D.as[k];
-    if (b != l.b) { b = l.b; h += `<h2>Buổi ${BUOI[b].toLowerCase()}</h2>`; }
-    h += `<div class="ls"><div><h3>Tiết ${l.p}: ${esc(nd(l))}</h3><p class="mut">${SITE[l.s]}, thay ${esc(ten(T[l.g]))}</p></div><div class="cs">`;
+  let h = '';
+  /* gom theo từng GV nghỉ: tên ở đầu khung, các tiết của người đó nằm bên trong */
+  for (const v of t > 6 ? [] : D.abs[n] || []) { const cua = ds.filter(l => l.g == v.g), con = cua.filter(l => !D.as[id(n, l)]).length; let b = '';
+    h += `<section class="ng"><h2><span class="nhan">GV NGHỈ</span> ${esc(ten(T[v.g]))}<span class="phu">${{ N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' }[v.b]}, ${!cua.length ? 'không có tiết cần phân' : cua.length + ' tiết, ' + (con ? `<b class="qua">còn ${con} tiết chưa phân</b>` : 'đã phân đủ')}</span></h2>`;
+  for (const l of cua) { const k = id(n, l), a = D.as[k];
+    if (b != l.b) { b = l.b; h += `<h3 class="bu">Buổi ${BUOI[b].toLowerCase()}</h3>`; }
+    h += `<div class="ls"><div><h4>Tiết ${l.p}: ${esc(nd(l))}</h4><p class="mut">${SITE[l.s]}</p></div><div class="cs">`;
     if (a) h += `<div class="done ${a.t}d"><span class="tag ${a.t}">${NH[a.t]}</span><b>${esc(ten(T[a.g]))}</b>${W[a.g] >= NGUONG ? `<span class="qua">${W[a.g]} tiết trong tuần này</span>` : ''}${banTiet(a.g, l, t)}${Q ? `<button data-bo="${k}">Đổi người</button>` : ''}</div>`;
     else { const g = goiY(n, l), het = mo.has(k);
       h += g.length ? (het ? g : g.slice(0, 4)).map(c => `<button ${Q ? '' : 'disabled '}class="${c.loai}b${c.w >= NGUONG ? ' nhieu' : ''}" data-k="${k}" data-g="${c.x.i}" data-t="${c.loai}"><span class="tag ${c.loai}">${NH[c.loai]}</span> ${esc(ten(c.x))}<small>${esc(c.ghi)}</small>${c.w ? `<small class="${c.w >= NGUONG ? 'qua' : ''}">${c.w >= NGUONG ? 'Đã nhận ' + c.w + ' tiết tuần này, nên chọn người khác' : 'Tuần này đã nhận ' + c.w + ' tiết'}</small>` : ''}</button>`).join('') + (g.length > 4 ? `<button class="more" data-mo="${k}">${het ? 'Thu gọn' : 'Xem đủ ' + g.length + ' người'}</button>` : '') : '<div class="none">Chưa có người. Cần tự xử lý.</div>'; }
     h += '</div></div>'; }
-  /* nghỉ cả ngày mà TKB chỉ có tiết một buổi: nói rõ để khỏi tưởng app sót */
-  const trong = t > 6 ? [] : (D.abs[n] || []).filter(a => a.b == 'N').flatMap(a => ['S', 'C'].filter(b => !ds.some(l => l.g == a.g && l.b == b) && ds.some(l => l.g == a.g)).map(b => `Buổi ${BUOI[b].toLowerCase()}: ${ten(T[a.g])} không có tiết theo TKB, không cần phân.`));
+    /* nghỉ cả ngày mà TKB chỉ có tiết một buổi: nói rõ để khỏi tưởng app sót */
+    if (v.b == 'N' && cua.length) for (const x of ['S', 'C']) if (!cua.some(l => l.b == x)) h += `<p class="khongtiet">Buổi ${BUOI[x].toLowerCase()}: không có tiết theo TKB, không cần phân.</p>`;
+    h += '</section>'; }
   const thua = Object.keys(D.as).filter(k => k.startsWith(n + '|') && !ds.some(l => id(n, l) == k));
-  if (thua.length) h += `<h2>Đã phân nhưng không còn khớp TKB hiện tại</h2>` + thua.map(k => { const [, b, p, g] = k.split('|'); return `<div class="ls"><div><h3>${BUOI[b]}, tiết ${p}</h3><p class="mut">thay ${esc(ten(T[g]))}</p></div><div class="cs"><div class="none">${esc(ten(T[D.as[k].g]))} ${Q ? `<button data-bo="${k}">Bỏ phân tiết này</button>` : ''}</div></div></div>`; }).join('');
-  $('ds').innerHTML = h + trong.map(x => `<p class="khongtiet">${esc(x)}</p>`).join('');
+  if (thua.length) h += `<h2>Đã phân nhưng không còn khớp TKB hiện tại</h2>` + thua.map(k => { const [, b, p, g] = k.split('|'); return `<div class="ls"><div><h4>${BUOI[b]}, tiết ${p}</h4><p class="mut">thay ${esc(ten(T[g]))}</p></div><div class="cs"><div class="none">${esc(ten(T[D.as[k].g]))} ${Q ? `<button data-bo="${k}">Bỏ phân tiết này</button>` : ''}</div></div></div>`; }).join('');
+  $('ds').innerHTML = h;
 }
 /* ---------- Lưu: hiện ngay, gửi máy chủ sau; lỗi thì tải lại dữ liệu thật ---------- */
 let ton = [], dangGui = null, loiLuu = '', hen = 0; /* ton: việc chưa gửi xong, giữ đúng thứ tự */
