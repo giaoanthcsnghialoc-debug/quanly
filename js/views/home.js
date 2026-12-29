@@ -38,13 +38,13 @@ function drawHome(page, b, d) {
   if (inst) page.append(inst);
   if (b.canSubmit && !b.user.campusIds.length) page.append(h('a.card.alert.warn', { href: '#/profile', style: { display: 'block' } }, h('b', 'Chọn điểm trường công tác'), h('div.tiny', 'Bạn chưa chọn điểm trường nên chưa tạo được đơn. Chạm để vào Cá nhân → Công tác.')));
 
-  const hello = h('div.card.hero',
-    h('div.tiny', 'Xin chào'),
-    h('h1', { style: { margin: '2px 0 10px' } }, b.user.fullName),
-    b.canSubmit && b.balance ? h('div.stats',
-      h('div.stat', h('b', String(b.balance.granted).replace('.', ',')), h('span', 'Phép năm được cấp')),
-      h('div.stat', h('b', String(b.balance.used).replace('.', ',')), h('span', 'Đã nghỉ phép')),
-      h('div.stat', h('b', String(b.balance.remaining).replace('.', ',')), h('span', 'Còn lại'))) : h('div.muted.small', (b.user.roles.map(roleName).join(' · '))));
+  // Điện thoại: lời chào gọn trong hai dòng để các phân hệ hiện đủ trên một màn hình
+  const xh = xungHo(b.user), so = (v) => String(v).replace('.', ',');
+  const hello = h('div.card.hero', { style: { padding: '9px 16px' } },
+    h('h1', { style: { margin: '0', fontSize: '1.08rem', lineHeight: '1.35' } }, 'Xin chào ' + (xh ? xh + ' ' : '') + b.user.fullName),
+    h('div', { style: { fontSize: '.84rem', lineHeight: '1.35', opacity: '.92' } }, b.canSubmit && b.balance
+      ? ['Phép năm: ' + so(b.balance.granted) + ' · Đã nghỉ: ' + so(b.balance.used) + ' · ', h('b', 'Còn lại: ' + so(b.balance.remaining) + ' ngày')]
+      : b.user.roles.map(roleName).join(' · ')));
   hello.classList.add('mob-only');
   page.append(dashHead(b));
   page.append(kpiRow(b, d));
@@ -57,6 +57,7 @@ function drawHome(page, b, d) {
   const tile = (href, emoji, title, sub, color) => {
     const el = h('a.module-tile', { href }, h('span.mt-ic', emoji), h('span.mt-tx', h('b', title), h('span', sub)), h('span.chev', icon('chev')));
     el.style.setProperty('--mt', color);
+    if (window.innerWidth < 760) el.style.padding = '10px 16px';   // điện thoại: đủ 4 phân hệ trên một màn hình
     return el;
   };
   page.append(h('section.modules.mob-only',
