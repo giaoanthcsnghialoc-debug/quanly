@@ -317,7 +317,7 @@ function tinhNghi(r, n) {
     ds.set(i, cu && cu !== b ? 'N' : b);
   }
   const don = new Set(ds.keys());
-  for (const x of r.nghi || []) if (x.d === n) for (const a of x.ds) { const i = tim(a.n); if (i >= 0 && !don.has(i)) ds.set(i, a.b); }
+  for (const x of r.nghi || []) if (x.d === n) for (const a of x.ds) { if (a.d) continue; const i = tim(a.n); if (i >= 0 && !don.has(i)) ds.set(i, a.b); }
   const daPhan = new Set((r.phan || []).filter((a) => a.d === n && a.g).map((a) => [a.b, a.p, tim(a.ab)].join('|')));
   return { d: n, xem: true, ds: [...ds].reverse().map(([i, b]) => {
     // Tiết cần người: tiết có lớp hoặc giờ chủ nhiệm (không tính chào cờ, SHDC chung) – giống trang Phân dạy thay
