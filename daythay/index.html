@@ -26,6 +26,7 @@ main.in{padding-block:16px 60px}.bar{display:flex;flex-wrap:wrap;gap:10px;align-
 .find{position:relative;flex:1 1 240px}.find input{width:100%}#sg{position:absolute;z-index:5;inset:100% 0 auto;background:var(--sf);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px #0003;max-height:300px;overflow:auto}#sg button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none}#sg button:hover,#sg button:focus{background:var(--s2)}
 .abs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.abs>div{display:flex;align-items:center;gap:6px;background:var(--bads);border-radius:10px;padding:4px 4px 4px 12px;font-weight:600}.abs select,.abs button{min-height:44px;padding:4px 8px}
 .act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.act .mut{margin-right:auto}
+input,select,textarea{font-size:16px}/* dưới 16px iPhone tự phóng to trang */#con{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:600}#con button{color:var(--bad);border-color:currentColor;background:var(--sf);font-size:15px}.ng{scroll-margin-top:8px}
 h2{font-size:18px;margin:20px 0 8px}
 .ls{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:200px 1fr;gap:10px 16px}
 @media(max-width:700px){.ls{grid-template-columns:1fr}}
@@ -46,7 +47,7 @@ h2{font-size:18px;margin:20px 0 8px}
 <div class="abs" id="abs"></div>
 <p id="luuP2" role="status" style="font-weight:700;font-size:14px;min-height:21px;margin-top:8px"></p><div class="act"><span class="mut" id="tom"></span><button class="main" id="auto">Xếp nhanh tất cả</button><button id="copy">Chép tin gửi Zalo</button><button id="copyE">Chép cho vnEdu</button></div>
 <textarea id="txt" hidden aria-label="Nội dung gửi Zalo"></textarea>
-<div id="ds"></div>
+<div id="con"></div><div id="ds"></div>
 </section>
 <style>
 .fr{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}.fr h3{font-size:18px;margin-bottom:6px}.fr dl{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;margin:0}.fr dt{font-weight:600;font-size:14px;color:var(--t2)}.fr dd{margin:0}

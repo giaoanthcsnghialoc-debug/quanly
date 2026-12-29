@@ -110,10 +110,10 @@ function ve() {
   const xong = ds.filter(l => D.as[id(n, l)]).length;
   $('tom').textContent = t > 6 ? 'Ngày này không có trong TKB (thứ 2 đến thứ 6).' : ds.length ? `Thứ ${t}, ${vn(n)}: ${ds.length} tiết cần người, đã phân ${xong}` : `Thứ ${t}, ${vn(n)}: ` + ((D.abs[n] || []).length ? 'GV nghỉ không có tiết nào cần thay.' : 'chưa có GV nghỉ.');
   const W = demTuan(n); $('auto').hidden = !Q || xong == ds.length; $('copy').hidden = $('copyE').hidden = !xong;
-  let h = '';
+  let h = ''; const thieu = [];
   /* gom theo từng GV nghỉ: tên ở đầu khung, các tiết của người đó nằm bên trong */
   for (const v of t > 6 ? [] : D.abs[n] || []) { const cua = ds.filter(l => l.g == v.g), con = cua.filter(l => !D.as[id(n, l)]).length; let b = '';
-    h += `<section class="ng"><h2><span class="nhan">GV NGHỈ</span> ${esc(ten(T[v.g]))}<span class="phu">${{ N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' }[v.b]}, ${!cua.length ? 'không có tiết cần phân' : cua.length + ' tiết, ' + (con ? `<b class="qua">còn ${con} tiết chưa phân</b>` : 'đã phân đủ')}</span></h2>`;
+    if (con) thieu.push([v.g, con]); h += `<section class="ng" id="ng${v.g}"><h2><span class="nhan">GV NGHỈ</span> ${esc(ten(T[v.g]))}<span class="phu">${{ N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' }[v.b]}, ${!cua.length ? 'không có tiết cần phân' : cua.length + ' tiết, ' + (con ? `<b class="qua">còn ${con} tiết chưa phân</b>` : 'đã phân đủ')}</span></h2>`;
   for (const l of cua) { const k = id(n, l), a = D.as[k];
     if (b != l.b) { b = l.b; h += `<h3 class="bu">Buổi ${BUOI[b].toLowerCase()}</h3>`; }
     h += `<div class="ls"><div><h4>Tiết ${l.p}: ${esc(nd(l))}</h4><p class="mut">${SITE[l.s]}</p></div><div class="cs">`;
@@ -127,6 +127,7 @@ function ve() {
   const thua = Object.keys(D.as).filter(k => k.startsWith(n + '|') && !ds.some(l => id(n, l) == k));
   if (thua.length) h += `<h2>Đã phân nhưng không còn khớp TKB hiện tại</h2>` + thua.map(k => { const [, b, p, g] = k.split('|'); return `<div class="ls"><div><h4>${BUOI[b]}, tiết ${p}</h4><p class="mut">thay ${esc(ten(T[g]))}</p></div><div class="cs"><div class="none">${esc(ten(T[D.as[k].g]))} ${Q ? `<button data-bo="${k}">Bỏ phân tiết này</button>` : ''}</div></div></div>`; }).join('');
   $('ds').innerHTML = h;
+  $('con').innerHTML = thieu.length ? '<span>Còn thiếu người, bấm để đến:</span>' + thieu.map(([g, c]) => `<button data-den="${g}">${esc(ten(T[g]))}: ${c} tiết ↓</button>`).join('') : '';
 }
 /* ---------- Lưu: hiện ngay, gửi máy chủ sau; lỗi thì tải lại dữ liệu thật ---------- */
 let ton = [], dangGui = null, loiLuu = '', hen = 0; /* ton: việc chưa gửi xong, giữ đúng thứ tự */
@@ -148,9 +149,12 @@ function guiTiep() { clearTimeout(hen); return dangGui ??= (async () => {
 })().finally(() => { dangGui = null; if (ton.length && !loiLuu) guiTiep(); }); }
 const goi = k => { const [d, b, p, g] = k.split('|'), a = D.as[k], l = at(+g, b, thu(d)).find(y => y.p == p) || {}; return { d, b, p: +p, ab: T[g].n, g: a ? T[a.g].n : '', t: a ? a.t : '', lop: l.lop, mon: l.mon, s: l.s }; };
 const luuPhan = ks => gui('daythay.save', { items: ks.map(goi) });
+const den = g => $('ng' + g)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+$('con').onclick = e => { const g = e.target.closest('button')?.dataset.den; if (g) den(g); };
 function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã phân không còn hợp lệ */
   D.tay[n] = D.abs[n].filter(a => !a.don).map(a => ({ n: T[a.g].n, b: a.b }));
   const ok = new Set(can(n).map(l => id(n, l))), bo = Object.keys(D.as).filter(k => k.startsWith(n + '|') && (!ok.has(k) || nghi(n, D.as[k].g, k.split('|')[1])));
+  const mat = bo.filter(k => ok.has(k)); if (mat.length) bao(`${ten(T[D.as[mat[0]].g])} đang được phân ${mat.length} tiết trong ngày này. Đã bỏ ra, cần chọn người khác.`);
   for (const k of bo) delete D.as[k];
   if (bo.length) luuPhan(bo); gui('daythay.nghi', { d: n, ds: D.tay[n] });
 }
@@ -178,7 +182,7 @@ $('tim').oninput = () => { const q = bd($('tim').value).split(' ').filter(Boolea
   const r = q.length ? T.filter(x => !co.includes(x.i) && q.every(w => bd(x.n + ' ' + x.k + ' ' + x.b).split(/[\s.()]+/).some(y => y.startsWith(w)))).slice(0, 12) : [];
   $('sg').hidden = !q.length; $('sg').innerHTML = r.map(x => `<button data-g="${x.i}">${esc(ten(x))} <span class="mut">${esc(x.b)}</span></button>`).join('') || '<p class="mut" style="padding:12px">Không tìm thấy</p>'; };
 $('tim').onkeydown = e => { if (e.key == 'Enter') { e.preventDefault(); $('sg').querySelector('button')?.click(); } if (e.key == 'Escape') $('sg').hidden = true; };
-$('sg').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = $('ngay').value; (D.abs[n] ??= []).push({ g: +b.dataset.g, b: 'N' }); $('tim').value = ''; $('sg').hidden = true; luuNghi(n); };
+$('sg').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = $('ngay').value; (D.abs[n] ??= []).push({ g: +b.dataset.g, b: 'N' }); $('tim').value = ''; $('sg').hidden = true; $('tim').blur(); luuNghi(n); setTimeout(() => den(b.dataset.g), 350); /* chờ bàn phím điện thoại đóng */ };
 document.addEventListener('click', e => { if (!e.target.closest('.find')) $('sg').hidden = true; });
 
 function veTrong(){const t=+$('fT').value,b=$('fB').value,s=$('fS').value,m=$('fM').value;
