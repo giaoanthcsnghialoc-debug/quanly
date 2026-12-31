@@ -200,25 +200,92 @@ function veTrong(){const t=+$('fT').value,b=$('fB').value,s=$('fS').value,m=$('f
   $('fr').innerHTML=max?Array.from({length:max},(_,i)=>{const p=i+1,r=co.filter(x=>!at(x.i,b,t).some(l=>l.p==p)),g={};for(const x of r)(g[m||x.b]??=[]).push(x);
     return `<div class="fr"><h3>Tiết ${p}: ${r.length} người trống</h3><dl>${Object.keys(g).sort((a,b)=>a.localeCompare(b,'vi')).map(k=>`<dt>${esc(k)}</dt><dd>${g[k].map(x=>esc(ten(x))).join(', ')}</dd>`).join('')}</dl></div>`}).join(''):'<p class="none" style="margin-top:10px">Buổi này không có tiết học ở điểm trường đã chọn.</p>'}
 for(const i of['fT','fB','fS','fM'])$(i).onchange=veTrong;
-/* ---------- Thống kê theo tuần / tháng: người nghỉ và người dạy thay ---------- */
-const kyTK = () => { const n = $('mocTK').value; if ($('kieuTK').value == 'T') return tuanCua(n); const m = n.slice(0, 7), c = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(); return Array.from({ length: c }, (_, i) => m + '-' + String(i + 1).padStart(2, '0')); };
-function veTK() {
-  const ky = kyTK(), co = new Set(ky), theoTuan = $('kieuTK').value == 'T', c = {}, v = {};
-  $('tenKy').textContent = theoTuan ? `Tuần từ ${vn(ky[0])} đến ${vn(ky[6])}` : `Tháng ${ky[0].slice(5, 7)}/${ky[0].slice(0, 4)}`;
-  for (const k in D.as) if (co.has(k.slice(0, 10))) { const a = D.as[k]; (c[a.g] ??= { DT: 0, QG: 0 })[a.t]++; }
-  for (const n of ky) { if (thu(n) > 6) continue; dungNgay(n); const ds = can(n);
-    for (const a of D.abs[n]) { const x = v[a.g] ??= { ng: [], tiet: 0, thay: 0 }, cua = ds.filter(l => l.g == a.g); x.ng.push(vn(n).slice(0, 5) + { N: '', S: ' (sáng)', C: ' (chiều)' }[a.b]); x.tiet += cua.length; x.thay += cua.filter(l => D.as[id(n, l)]).length; } }
-  const theo = (a, b) => T[a].n.localeCompare(T[b].n, 'vi');
-  const N = Object.entries(v).sort((a, b) => b[1].tiet - a[1].tiet || theo(a[0], b[0])), R = Object.entries(c).sort((a, b) => b[1].DT + b[1].QG - a[1].DT - a[1].QG || theo(a[0], b[0]));
-  const tong = (r, f) => r.reduce((s, x) => s + f(x[1]), 0);
-  $('bang').innerHTML = `<h2>Giáo viên nghỉ (${N.length})</h2>` + (N.length ? `<table><thead><tr><th>Giáo viên</th><th>Ngày nghỉ</th><th class="r">Tiết nghỉ</th><th class="r">Đã có người</th></tr></thead><tbody>${N.map(([g, x]) => `<tr><td>${esc(ten(T[g]))}</td><td>${x.ng.join(', ')}</td><td class="r">${x.tiet}</td><td class="r${x.thay < x.tiet ? ' qua' : ''}">${x.thay}/${x.tiet}</td></tr>`).join('')}<tr class="tong"><td>Cộng</td><td></td><td class="r">${tong(N, x => x.tiet)}</td><td class="r">${tong(N, x => x.thay)}/${tong(N, x => x.tiet)}</td></tr></tbody></table>` : '<p class="mut">Không có ai nghỉ.</p>')
-    + `<h2>Giáo viên dạy thay (${R.length})</h2>` + (R.length ? `<table><thead><tr><th>Giáo viên</th><th class="r DT">Dạy thay</th><th class="r QG">Quản giờ</th><th class="r">Tổng</th></tr></thead><tbody>${R.map(([g, x]) => { const t = x.DT + x.QG, q = theoTuan && t >= NGUONG; return `<tr><td>${esc(ten(T[g]))}${q ? '<br><span class="qua">Đã đủ ' + t + ' tiết, nên phân người khác</span>' : ''}</td><td class="r">${x.DT}</td><td class="r">${x.QG}</td><td class="r${q ? ' qua' : ''}">${t}</td></tr>`; }).join('')}<tr class="tong"><td>Cộng</td><td class="r">${tong(R, x => x.DT)}</td><td class="r">${tong(R, x => x.QG)}</td><td class="r">${tong(R, x => x.DT + x.QG)}</td></tr></tbody></table>` : '<p class="mut">Chưa phân tiết nào.</p>');
+/* ---------- Thống kê: tuần, tháng, học kỳ, năm học, tùy chọn ----------
+ * Số liệu lấy thẳng từ máy chủ theo khoảng ngày và cộng theo TÊN người, nên đổi TKB giữa năm không làm mất tiết đã phân. */
+let TK = null, lanTK = 0, choXoa = null; const moTK = new Set();
+const songay = b => b == 'N' ? 1 : .5, so = x => String(x).replace('.', ','), BN = { N: 'Cả ngày', S: 'Buổi sáng', C: 'Buổi chiều' };
+const namHoc = () => { const n = $('mocTK').value || iso(new Date()); return +n.slice(0, 4) - (+n.slice(5, 7) < 8); };
+function mocHK(y) { let m = null; try { m = JSON.parse(localStorage.getItem('dt_hk_' + y)); } catch (e) { /* bỏ qua */ } return Array.isArray(m) && m.length == 4 ? m : [y + '-09-01', y + 1 + '-01-17', y + 1 + '-01-18', y + 1 + '-05-31']; }
+function kyTK() { const k = $('kieuTK').value, n = $('mocTK').value;
+  if (k == 'T') { const w = tuanCua(n); return [w[0], w[6]]; }
+  if (k == 'M') { const m = n.slice(0, 7); return [m + '-01', m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0')]; }
+  if (k == 'C') return [$('tuTK').value, $('denTK').value];
+  const h = mocHK(namHoc()); return k == '1' ? [h[0], h[1]] : k == '2' ? [h[2], h[3]] : [h[0], h[3]]; }
+function tenKyTK() { const [a, b] = kyTK(), k = $('kieuTK').value, y = namHoc(), nh = `năm học ${y}-${y + 1}`;
+  return ({ T: 'Tuần', M: `Tháng ${a.slice(5, 7)}/${a.slice(0, 4)}`, 1: 'Học kỳ I ' + nh, 2: 'Học kỳ II ' + nh, N: 'N' + nh.slice(1), C: '' })[k] + (k == 'T' || k == 'C' ? `${k == 'T' ? ' từ' : 'Từ'} ${vn(a)} đến ${vn(b)}` : ` (từ ${vn(a)} đến ${vn(b)})`); }
+/* Gộp ngày nghỉ (đơn đã duyệt + thêm tay) và tiết đã phân thành số liệu từng người */
+function tinhTK(r, tu, den) {
+  const P = new Map(), ng = new Map(), nguoi = n => { const k = bd(n); if (!P.has(k)) { const x = tim(n); P.set(k, { k, ten: x ? ten(x) : n, n: x ? x.n : n, ngay: 0, tiet: 0, co: 0, DT: 0, QG: 0, nghi: [], thay: [] }); } return P.get(k); };
+  for (const l of r.don || []) { if (!tim(l.n)) continue;
+    for (let d = l.tu > tu ? l.tu : tu; d <= den && d <= l.den; d = cong(d, 1)) { if (thu(d) > 6) continue;
+      const s = !(d == l.tu && l.b1 == 'PM'), c = !(d == l.den && l.b2 == 'AM'); if (!s && !c) continue;
+      const k = d + '|' + bd(l.n), b = s && c ? 'N' : s ? 'S' : 'C', cu = ng.get(k); ng.set(k, { d, n: l.n, b: cu && cu.b != b ? 'N' : b, don: true, l: '' }); } }
+  for (const x of r.nghi || []) for (const a of x.ds) { if (thu(x.d) > 6) continue; const k = x.d + '|' + bd(a.n), cu = ng.get(k); if (cu) cu.l ||= a.l || ''; else if (!a.d) ng.set(k, { d: x.d, n: a.n, b: a.b, l: a.l || '' }); }
+  /* TKB đang dùng chỉ đúng từ ngày áp dụng ghi trong tên; các ngày trước đó chỉ tính tiết đã phân */
+  const m = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(KB?.ten || ''), tuTKB = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+  for (const v of ng.values()) { const p = nguoi(v.n), x = tim(v.n), co = r.phan.filter(a => a.d == v.d && bd(a.ab) == p.k && (v.b == 'N' || a.b == v.b)), tiet = new Set(co.map(a => a.b + a.p));
+    if (x && v.d >= tuTKB) for (const b of v.b == 'N' ? ['S', 'C'] : [v.b]) for (const l of at(x.i, b, thu(v.d))) if (l.lop || l.cn) tiet.add(b + l.p);
+    v.tiet = tiet.size; v.co = co.length; p.ngay += songay(v.b); p.tiet += v.tiet; p.co += v.co; p.nghi.push(v); }
+  for (const a of r.phan) { const p = nguoi(a.g), v = ng.get(a.d + '|' + bd(a.ab)); a.la = !v || v.b != 'N' && v.b != a.b; p[a.t == 'DT' ? 'DT' : 'QG']++; p.thay.push(a); }
+  for (const p of P.values()) { p.nghi.sort((a, b) => a.d < b.d ? -1 : 1); p.thay.sort((a, b) => a.d + (a.b == 'S' ? 0 : 1) + a.p < b.d + (b.b == 'S' ? 0 : 1) + b.p ? -1 : 1); }
+  return { P: [...P.values()].sort((a, b) => a.n.split(' ').pop().localeCompare(b.n.split(' ').pop(), 'vi') || a.n.localeCompare(b.n, 'vi')), cu: tuTKB && tu < tuTKB && [...ng.values()].some(v => v.d < tuTKB) ? tuTKB : '' };
 }
-async function doiMoc(n) { if (!n) return; $('mocTK').value = n; if (n.slice(0, 7) != thangTai) { try { await tai(n); $('ngay').value = n; ve(); } catch (e) { bao(e.message); return; } } veTK(); }
-$('mocTK').onchange = () => doiMoc($('mocTK').value);
-$('kieuTK').onchange = veTK;
-const buocTK = h => { const n = $('mocTK').value; if ($('kieuTK').value == 'T') return doiMoc(cong(n, 7 * h)); const d = new Date(+n.slice(0, 4), +n.slice(5, 7) - 1 + h, 1, 12); doiMoc(iso(d)); };
+async function napTK() {
+  const k = $('kieuTK').value, tm = k == 'T' || k == 'M'; $('oMoc').hidden = !tm; $('oTu').hidden = $('oDen').hidden = tm; $('truocTK').hidden = $('sauTK').hidden = k == 'C';
+  if (k != 'C') [$('tuTK').value, $('denTK').value] = kyTK();
+  const [tu, den] = kyTK(), lan = ++lanTK; TK = null; choXoa = null; $('xuatTK').disabled = true; $('bang').innerHTML = '';
+  if (!tu || !den || tu > den) { $('tenKy').textContent = 'Chọn "Từ ngày" trước hoặc bằng "Đến ngày".'; return; }
+  $('tenKy').textContent = tenKyTK() + ': đang tính…';
+  try { luuLyDo(); await guiTiep(); if (ton.length) throw new Error('Còn thay đổi chưa lưu được. Kiểm tra mạng rồi mở lại mục này.');
+    const r = await api('daythay.get', { tu, den }); if (lan != lanTK) return; TK = { ...tinhTK(r, tu, den), tu, den }; $('tenKy').textContent = tenKyTK(); $('xuatTK').disabled = !TK.P.length; veTK(); }
+  catch (e) { if (lan == lanTK) $('tenKy').textContent = e.message; }
+}
+const locP = () => { const q = bd($('locTK').value).split(' ').filter(Boolean); return TK.P.filter(p => q.every(w => bd(p.ten).split(/[\s.()]+/).some(y => y.startsWith(w)))); };
+function nutXoa(k, chu) { return B.duocPhan ? `<button class="xoa${choXoa == k ? ' chac' : ''}" data-xoa="${esc(k)}">${choXoa == k ? esc(chu) : 'Xóa'}</button>` : ''; }
+const dongTiet = a => `<li><span><b>${vn(a.d)}</b>, thứ ${thu(a.d)}, ${BUOI[a.b].toLowerCase()} tiết ${a.p}: ${esc(a.lop ? 'lớp ' + a.lop + ' (' + a.mon + ')' : 'giờ chủ nhiệm')}, <span class="${a.t}">${a.t == 'DT' ? 'dạy thay' : 'quản giờ'}</span> cho ${esc(a.ab)}${a.la ? '<br><span class="qua">Ngày này GV đó không có trong danh sách nghỉ, có thể phân nhầm</span>' : ''}</span>${nutXoa(['t', a.d, a.b, a.p, a.ab].join('|'), 'Bấm lần nữa để xóa')}</li>`;
+const dongNghi = v => `<li><span><b>${vn(v.d)}</b>, thứ ${thu(v.d)}: ${BN[v.b].toLowerCase()}, ${v.tiet} tiết${v.tiet ? `, đã có người ${v.co}/${v.tiet}` : ''}${v.l ? `<br>Lý do: ${esc(v.l)}` : ''}</span>${v.don ? '<span class="mut">theo đơn đã duyệt</span>' : nutXoa(['n', v.d, v.n].join('|'), v.co ? `Bấm lần nữa: xóa ngày nghỉ và ${v.co} tiết đã phân` : 'Bấm lần nữa để xóa')}</li>`;
+function veTK() {
+  const P = locP(), N = P.filter(p => p.nghi.length), R = P.filter(p => p.thay.length), tong = (r, f) => so(r.reduce((s, x) => s + f(x), 0)), tuan = $('kieuTK').value == 'T', la = TK.P.flatMap(p => p.thay.filter(a => a.la).map(a => ({ ...a, g: p.ten })));
+  const toi = TK.P.find(p => p.k == bd(B.me)) || { ngay: 0, tiet: 0, DT: 0, QG: 0 };
+  const ten1 = (p, l) => { const k = l + p.k; return `<button class="mot" data-mot="${esc(k)}" aria-expanded="${moTK.has(k)}">${moTK.has(k) ? '▾' : '▸'} ${esc(p.ten)}</button>`; }, ct = (p, l, c, ds) => moTK.has(l + p.k) ? `<tr class="ct"><td colspan="${c}"><ul>${ds.join('')}</ul></td></tr>` : '';
+  $('bang').innerHTML = `<p class="toi"><b>${esc(B.me)}:</b> nghỉ ${so(toi.ngay)} ngày (${toi.tiet} tiết), dạy thay ${toi.DT} tiết, quản giờ ${toi.QG} tiết.</p>`
+    + (la.length ? `<div class="none" style="font-weight:400"><b>${la.length} tiết có thể phân nhầm</b> (GV được thay không có trong danh sách nghỉ ngày đó):<ul>${la.map(a => `<li><span>${vn(a.d)}, ${BUOI[a.b].toLowerCase()} tiết ${a.p}${a.lop ? ', lớp ' + esc(a.lop) : ''}: ${esc(a.g)} thay ${esc(a.ab)}</span>${nutXoa(['t', a.d, a.b, a.p, a.ab].join('|'), 'Bấm lần nữa để xóa')}</li>`).join('')}</ul></div>` : '')
+    + `<h2>Giáo viên nghỉ (${N.length})</h2>` + (N.length ? `<table><thead><tr><th>Giáo viên</th><th class="r">Số ngày</th><th class="r">Số tiết</th><th class="r">Đã có người</th></tr></thead><tbody>${N.map(p => `<tr><td>${ten1(p, 'n')}</td><td class="r">${so(p.ngay)}</td><td class="r">${p.tiet}</td><td class="r${p.co < p.tiet ? ' qua' : ''}">${p.co}/${p.tiet}</td></tr>` + ct(p, 'n', 4, p.nghi.map(dongNghi))).join('')}<tr class="tong"><td>Cộng</td><td class="r">${tong(N, p => p.ngay)}</td><td class="r">${tong(N, p => p.tiet)}</td><td class="r">${tong(N, p => p.co)}/${tong(N, p => p.tiet)}</td></tr></tbody></table>` : '<p class="mut">Không có ai nghỉ.</p>')
+    + `<h2>Giáo viên dạy thay (${R.length})</h2>` + (R.length ? `<table><thead><tr><th>Giáo viên</th><th class="r DT">Dạy thay</th><th class="r QG">Quản giờ</th><th class="r">Tổng</th></tr></thead><tbody>${R.map(p => { const t = p.DT + p.QG, q = tuan && t >= NGUONG; return `<tr><td>${ten1(p, 't')}${q ? `<br><span class="qua">Đã đủ ${t} tiết, nên phân người khác</span>` : ''}</td><td class="r">${p.DT}</td><td class="r">${p.QG}</td><td class="r${q ? ' qua' : ''}">${t}</td></tr>` + ct(p, 't', 4, p.thay.map(dongTiet)); }).join('')}<tr class="tong"><td>Cộng</td><td class="r">${tong(R, p => p.DT)}</td><td class="r">${tong(R, p => p.QG)}</td><td class="r">${tong(R, p => p.DT + p.QG)}</td></tr></tbody></table>` : '<p class="mut">Chưa phân tiết nào.</p>')
+    + (TK.cu ? `<p class="mut" style="margin-top:12px">Trước ngày ${vn(TK.cu)} dùng TKB cũ, app không còn giữ, nên "Số tiết" của các ngày đó chỉ tính tiết đã phân người. Số ngày nghỉ, dạy thay, quản giờ vẫn đủ.</p>` : '');
+}
+$('bang').onclick = async e => { const b = e.target.closest('button'); if (!b || !TK) return; const m = b.dataset.mot, k = b.dataset.xoa;
+  if (m) { moTK.has(m) ? moTK.delete(m) : moTK.add(m); choXoa = null; veTK(); return; }
+  if (choXoa != k) { choXoa = k; veTK(); clearTimeout(henXoa); henXoa = setTimeout(() => { if (choXoa == k) { choXoa = null; if (TK) veTK(); } }, 6000); return; }
+  clearTimeout(henXoa); choXoa = null; b.disabled = true; b.textContent = 'Đang xóa…';
+  try { const f = k.split('|');
+    if (f[0] == 't') await api('daythay.save', { items: [{ d: f[1], b: f[2], p: +f[3], ab: f[4], g: '' }] }, true);
+    else { const r = await api('daythay.get', { tu: f[1], den: f[1] }), ks = r.phan.filter(a => bd(a.ab) == bd(f[2])); /* đọc lại ngày đó để không ghi đè người khác vừa thêm */
+      if (ks.length) await api('daythay.save', { items: ks.map(a => ({ d: a.d, b: a.b, p: a.p, ab: a.ab, g: '' })) }, true);
+      await api('daythay.nghi', { d: f[1], ds: (r.nghi[0]?.ds || []).filter(a => bd(a.n) != bd(f[2])) }, true); }
+    bao('Đã xóa'); await tai($('ngay').value, true); ve(); } catch (x) { bao(x.message); }
+  napTK(); };
+let henXoa = 0;
+$('mocTK').onchange = $('kieuTK').onchange = () => { if (!$('mocTK').value) $('mocTK').value = $('ngay').value; napTK(); };
+$('tuTK').onchange = $('denTK').onchange = () => { const k = $('kieuTK').value, a = $('tuTK').value, b = $('denTK').value;
+  if (k != 'C' && a && b && a <= b) { const y = namHoc(), h = mocHK(y); if (k == '1') [h[0], h[1]] = [a, b]; else if (k == '2') [h[2], h[3]] = [a, b]; else [h[0], h[3]] = [a, b]; try { localStorage.setItem('dt_hk_' + y, JSON.stringify(h)); } catch (e) { /* bỏ qua */ } }
+  if (k != 'C' && !(a && b && a <= b)) { bao('"Từ ngày" phải trước hoặc bằng "Đến ngày".'); return; } napTK(); };
+const buocTK = h => { const n = $('mocTK').value, k = $('kieuTK').value; $('mocTK').value = k == 'T' ? cong(n, 7 * h) : k == 'M' ? iso(new Date(+n.slice(0, 4), +n.slice(5, 7) - 1 + h, 1, 12)) : namHoc() + h + '-10-01'; napTK(); };
 $('truocTK').onclick = () => buocTK(-1); $('sauTK').onclick = () => buocTK(1);
+$('locTK').oninput = () => { choXoa = null; $('toiTK').textContent = $('locTK').value && $('locTK').value == B.me ? 'Xem tất cả' : 'Chỉ xem của tôi'; if (!TK) return; const P = $('locTK').value.trim() ? locP() : []; moTK.clear(); if (P.length == 1) { moTK.add('n' + P[0].k); moTK.add('t' + P[0].k); } veTK(); };
+$('toiTK').onclick = () => { $('locTK').value = $('locTK').value == B.me ? '' : B.me; $('locTK').oninput(); };
+$('xuatTK').onclick = async () => { if (!TK) return; try {
+  const { buildXlsx, XLSX_MIME } = await import('../js/xlsx.js'), P = locP(), ky = tenKyTK(), tong = f => P.reduce((s, p) => s + f(p), 0), N = P.flatMap(p => p.nghi.map(v => [p, v])), R = P.flatMap(p => p.thay.map(a => [p, a]));
+  if (!P.length) throw new Error('Không có số liệu để xuất.');
+  const sub = 'Trường THCS Nghĩa Lộc. ' + ky, x = buildXlsx([
+    { name: 'Tổng hợp', title: 'TỔNG HỢP GIÁO VIÊN NGHỈ VÀ DẠY THAY', subtitle: sub, header: ['TT', 'Giáo viên', 'Số ngày nghỉ', 'Số tiết nghỉ', 'Tiết nghỉ đã có người', 'Số tiết dạy thay', 'Số tiết quản giờ', 'Tổng dạy thay và quản giờ'], widths: [6, 30, 12, 12, 16, 14, 14, 18],
+      rows: [...P.map((p, i) => [i + 1, p.ten, p.ngay, p.tiet, p.co, p.DT, p.QG, p.DT + p.QG]), ['', 'Cộng', tong(p => p.ngay), tong(p => p.tiet), tong(p => p.co), tong(p => p.DT), tong(p => p.QG), tong(p => p.DT + p.QG)]] },
+    { name: 'Chi tiết GV nghỉ', title: 'CHI TIẾT GIÁO VIÊN NGHỈ', subtitle: sub, header: ['TT', 'Giáo viên', 'Ngày', 'Thứ', 'Buổi', 'Số ngày', 'Số tiết', 'Đã có người', 'Lý do', 'Nguồn'], widths: [6, 30, 13, 7, 14, 9, 9, 13, 30, 20],
+      rows: N.map(([p, v], i) => [i + 1, p.ten, vn(v.d), thu(v.d), BN[v.b], songay(v.b), v.tiet, v.co, v.l, v.don ? 'Đơn đã duyệt' : 'Tổ thêm']) },
+    { name: 'Chi tiết dạy thay', title: 'CHI TIẾT DẠY THAY VÀ QUẢN GIỜ', subtitle: sub, header: ['TT', 'Giáo viên dạy thay', 'Ngày', 'Thứ', 'Buổi', 'Tiết', 'Lớp', 'Môn', 'Điểm trường', 'Hình thức', 'Thay cho', 'Ghi chú'], widths: [6, 30, 13, 7, 9, 7, 8, 14, 15, 13, 30, 24],
+      rows: R.map(([p, a], i) => [i + 1, p.ten, vn(a.d), thu(a.d), BUOI[a.b], a.p, a.lop, a.lop ? MON[a.mon] || a.mon : 'Chủ nhiệm', SITE[a.s] || '', a.t == 'DT' ? 'Dạy thay' : 'Quản giờ', a.ab, a.la ? 'GV này không có trong danh sách nghỉ' : '']) }]);
+  const u = URL.createObjectURL(new Blob([x], { type: XLSX_MIME })), l = document.createElement('a'); l.href = u; l.download = `ThongKeDayThay_${TK.tu}_${TK.den}.xlsx`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); bao('Đã xuất file Excel');
+} catch (e) { bao(e.message); } };
 
 /* ---------- Cài đặt (quản trị): đọc TKB Word, chọn tổ phó ---------- */
 async function giaiNen(buf, tenTep) {
@@ -315,7 +382,7 @@ $('luuK').onclick = async () => { try { const doi = {}; for (const s of $('dsK')
 
 const mucs = ['phan', 'trong', 'tk', 'cd'];
 document.querySelector('nav').onclick = e => { const v = e.target.dataset.v; if (!v) return; for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.v == v); for (const m of mucs) $(m).hidden = m != v;
-  if (v == 'trong') { const t = thu($('ngay').value); if (t < 7) $('fT').value = t; veTrong(); } if (v == 'tk') { $('mocTK').value = $('ngay').value; veTK(); } };
+  if (v == 'trong') { const t = thu($('ngay').value); if (t < 7) $('fT').value = t; veTrong(); } if (v == 'tk') { $('mocTK').value = $('ngay').value; napTK(); } };
 if (ENV === 'PROD') { /* menu dọc dùng chung trên máy tính */
   const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '../css/sidenav.css';
   const s = document.createElement('script'); s.src = '../js/sidenav.js'; s.onload = () => { try { window.QLNTSide.mount({ active: 'daythay', base: '../' }); } catch (e) { /* bỏ qua */ } };
