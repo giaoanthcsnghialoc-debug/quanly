@@ -114,7 +114,7 @@ function ve() {
   $('abs').innerHTML = (D.abs[n] || []).map((a, i) => `<div>${esc(ten(T[a.g]))}${a.don ? ` <span class="mut">${{ N: 'cả ngày', S: 'sáng', C: 'chiều' }[a.b]}, có đơn đã duyệt</span>&nbsp;` : quyenG(a.g) ? `<select id="b${i}" data-i="${i}" aria-label="Buổi nghỉ">${[['N', 'Cả ngày'], ['S', 'Sáng'], ['C', 'Chiều']].map(([v, s]) => `<option value="${v}"${a.b == v ? ' selected' : ''}>${s}`).join('')}</select><button data-x="${i}" aria-label="Bỏ ${esc(T[a.g].n)}">✕</button>` : ` <span class="mut">${{ N: 'cả ngày', S: 'sáng', C: 'chiều' }[a.b]}</span>&nbsp;`}</div>`).join('');
   const xong = ds.filter(l => D.as[id(n, l)]).length;
   $('tom').textContent = t > 6 ? 'Ngày này không có trong TKB (thứ 2 đến thứ 6).' : ds.length ? `Thứ ${t}, ${vn(n)}: ${ds.length} tiết cần người, đã phân ${xong}` : `Thứ ${t}, ${vn(n)}: ` + ((D.abs[n] || []).length ? 'GV nghỉ không có tiết nào cần thay.' : 'chưa có GV nghỉ.');
-  const W = demTuan(n); $('auto').hidden = !cuaToi.some(l => !D.as[id(n, l)]); $('copy').hidden = $('copyE').hidden = !(B.duocPhan && !B.moiTo ? cuaToi : ds).some(l => D.as[id(n, l)]);
+  const W = demTuan(n); $('auto').hidden = !cuaToi.some(l => !D.as[id(n, l)]); $('copy').hidden = $('copyE').hidden = $('taoAnh').hidden = !(B.duocPhan && !B.moiTo ? cuaToi : ds).some(l => D.as[id(n, l)]);
   let h = ''; const thieu = [];
   /* gom theo từng GV nghỉ: tên ở đầu khung, các tiết của người đó nằm bên trong */
   for (const v of t > 6 ? [] : D.abs[n] || []) { const cua = ds.filter(l => l.g == v.g), con = cua.filter(l => !D.as[id(n, l)]).length, Q = quyenG(v.g); let b = '';
@@ -140,7 +140,7 @@ let ton = [], dangGui = null, loiLuu = '', hen = 0; /* ton: việc chưa gửi x
 function tinLuu() { const e = $('luuP2'), g = new Date().toTimeString().slice(0, 5); e.textContent = loiLuu ? `Chưa lưu được lúc ${g}. ${loiLuu}` : ton.length ? 'Đang lưu…' : `Đã lưu lúc ${g}`; e.className = loiLuu ? 'loi' : ton.length ? 'mut' : 'DT'; }
 addEventListener('beforeunload', e => { if (ton.length || choLyDo) e.preventDefault(); });
 addEventListener('online', () => guiTiep());
-function gui(action, payload) { $('txt').hidden = true; ve(); ton.push([action, payload]); if (!loiLuu) tinLuu(); return guiTiep(); }
+function gui(action, payload) { anTin(); ve(); ton.push([action, payload]); if (!loiLuu) tinLuu(); return guiTiep(); }
 function guiTiep() { clearTimeout(hen); return dangGui ??= (async () => {
   let lai = !!loiLuu, hong = '';
   while (ton.length) {
@@ -164,7 +164,7 @@ const xepTay = n => { const ds = D.abs[n].filter(a => !a.don || a.l).reverse(); 
 let choLyDo = null, henLyDo = 0;
 function luuLyDo() { clearTimeout(henLyDo); const n = choLyDo; if (!n) return; choLyDo = null; ton.push(['daythay.nghi', { d: n, ds: xepTay(n) }]); if (!loiLuu) tinLuu(); guiTiep(); }
 $('ds').oninput = e => { const g = e.target.dataset.ly; if (g == null) return; const n = $('ngay').value, a = D.abs[n].find(x => x.g == g); if (!a) return;
-  a.l = e.target.value.trim(); $('txt').hidden = true; choLyDo = n; clearTimeout(henLyDo); henLyDo = setTimeout(luuLyDo, 900); };
+  a.l = e.target.value.trim(); anTin(); choLyDo = n; clearTimeout(henLyDo); henLyDo = setTimeout(luuLyDo, 900); };
 $('ds').onchange = e => { if (e.target.dataset.ly != null) luuLyDo(); };
 $('ds').onkeydown = e => { if (e.key == 'Enter' && e.target.dataset.ly != null) e.target.blur(); };
 function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã phân không còn hợp lệ */
@@ -175,7 +175,7 @@ function luuNghi(n) { /* đổi danh sách nghỉ: bỏ luôn các tiết đã p
   for (const k of bo) delete D.as[k];
   gui('daythay.nghi', { d: n, ds: gui1 }); if (bo.length) luuPhan(bo); /* báo nghỉ trước: máy chủ dựa vào đó mà cho rút GV khỏi tiết của tổ khác */
 }
-$('ngay').onchange = async () => { luuLyDo(); $('txt').hidden = true; const n = $('ngay').value; if (!n) return; try { await tai(n); ve(); } catch (e) { bao(e.message); } };
+$('ngay').onchange = async () => { luuLyDo(); anTin(); const n = $('ngay').value; if (!n) return; try { await tai(n); ve(); } catch (e) { bao(e.message); } };
 $('abs').onchange = e => { const n = $('ngay').value; D.abs[n][e.target.dataset.i].b = e.target.value; luuNghi(n); };
 $('abs').onclick = e => { const i = e.target.dataset.x; if (i == null) return; const n = $('ngay').value; D.abs[n].splice(i, 1); luuNghi(n); };
 $('ds').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return;
@@ -184,19 +184,52 @@ $('auto').onclick = () => { const n = $('ngay').value, ks = []; let th = 0;
   const c = can(n).filter(l => quyenG(l.g) && !D.as[id(n, l)]).map(l => [l, goiY(n, l).filter(x => x.nh == 1).length]).sort((a, b) => a[1] - b[1]);
   for (const [l] of c) { const g = goiY(n, l)[0], k = id(n, l); if (g) { D.as[k] = { g: g.x.i, t: g.loai }; ks.push(k); } else th++; }
   luuPhan(ks); bao(th ? `Còn ${th} tiết chưa có người` : 'Đã xếp xong. Bấm "Đổi người" nếu cần.'); };
-async function chep(s, loi) { $('txt').value = s; $('txt').hidden = false; $('txt').style.height = 'auto'; $('txt').style.height = Math.min($('txt').scrollHeight + 4, 520) + 'px'; try { await navigator.clipboard.writeText(s); bao(loi); } catch (e) { $('txt').select(); bao('Chọn và chép nội dung trong khung'); } }
+function hienTin(s, zalo) { const t = $('txt'); t.value = s; t.dataset.zalo = zalo; t.hidden = false; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 4, 520) + 'px'; }
+async function chep(s, loi, zalo = '1') { hienTin(s, zalo); try { await navigator.clipboard.writeText(s); bao(loi); } catch (e) { $('txt').select(); bao('Chọn và chép nội dung trong khung'); } }
 /* Tin Zalo: gom theo từng GV nghỉ, chỉ dùng chữ (biểu tượng màu không hiện được trên một số máy) */
 /* Tổ trưởng, tổ phó chép phần tổ mình; người làm được mọi tổ và BGH chép cả trường */
 const dsChep = n => can(n).filter(l => !B.duocPhan || B.moiTo || quyenG(l.g));
-$('copy').onclick = () => { const n = $('ngay').value, ds = dsChep(n); let s = `PHÂN CÔNG DẠY THAY\nThứ ${thu(n)}, ngày ${vn(n)}\n`;
+/* GV khác tổ với người nghỉ thì ghi "Nhờ … tổ …" cho lịch sự */
+const nguoiThay = (l, a) => { const t = toCua(a.g); return (t && toCua(l.g) && t != toCua(l.g) ? `Nhờ ${ten(T[a.g])} tổ ${TENTO[t]}` : ten(T[a.g])) + (a.t == 'DT' ? ' - Dạy thay' : ' - Quản giờ'); };
+function tinZalo() { const n = $('ngay').value, ds = dsChep(n); let s = `PHÂN CÔNG DẠY THAY\nThứ ${thu(n)}, ngày ${vn(n)}\n`;
   for (const g of new Set(ds.map(l => l.g))) { const ly = D.abs[n].find(a => a.g == g)?.l; s += `\nGV NGHỈ: ${ten(T[g])}${ly ? ` (${ly})` : ''}\n`; let nhom = '';
     for (const l of ds.filter(l => l.g == g)) { const a = D.as[id(n, l)], m = `Buổi ${BUOI[l.b].toLowerCase()} - ${SITE[l.s]}:`; if (m != nhom) { nhom = m; s += m + '\n'; }
-      s += `- Tiết ${l.p}, ${l.cn ? 'giờ chủ nhiệm' : 'lớp ' + l.lop + ' (' + l.mon + ')'}: ` + (a ? `${ten(T[a.g])} - ${a.t == 'DT' ? 'Dạy thay' : 'Quản giờ'}` : 'CHƯA CÓ NGƯỜI') + '\n'; } }
-  chep(s, 'Đã chép, dán vào Zalo là được'); };
-$('copyE').onclick = () => { const n = $('ngay').value; let s = 'Ngày | Lớp | Môn học | Tiết | Buổi | GV dạy thay\n', g = -1;
+      s += `- Tiết ${l.p}, ${l.cn ? 'giờ chủ nhiệm' : 'lớp ' + l.lop + ' (' + l.mon + ')'}: ` + (a ? nguoiThay(l, a) : 'CHƯA CÓ NGƯỜI') + '\n'; } }
+  return s; }
+$('copy').onclick = () => { anTin(); chep(tinZalo(), 'Đã chép, dán vào Zalo là được'); };
+/* ---------- Ảnh tin nhắn: vẽ từ đúng nội dung trong ô tin, sửa chữ trong ô thì ảnh đổi theo ---------- */
+let anhBlob = null, henAnh = 0;
+function anTin() { $('txt').hidden = $('anhP').hidden = true; anhBlob = null; }
+async function veAnh(s) {
+  const W = 1080, LE = 48, F = '"Segoe UI",Roboto,-apple-system,"Helvetica Neue",Arial,sans-serif', c = document.createElement('canvas'), x = c.getContext('2d'), fo = (co, dam) => `${dam ? 700 : 400} ${co}px ${F}`;
+  /* doan: [[chữ, màu, đậm]…]; tự xuống dòng theo từ, trả về chiều cao */
+  const chu = (doan, x0, y, rong, co, ve) => { let cx = x0, cy = y; const cao = Math.round(co * 1.4);
+    for (const [t, mau, dam] of doan) { x.font = fo(co, dam); x.fillStyle = mau; for (const w of t.match(/[^ ]+ ?| /g) || []) { const r = x.measureText(w.replace(/ $/, '')).width; if (cx > x0 && cx + r > x0 + rong) { cx = x0; cy += cao; } if (ve) x.fillText(w, cx, cy + co); cx += x.measureText(w).width; } } return cy + cao - y; };
+  const M = { den: '#0f172a', mo: '#475569', do: '#b91c1c', DT: '#15803d', QG: '#b45309', xanh: '#1d4ed8' }, dong = s.trim().split('\n');
+  const chay = ve => { let y = 0, dau = 0;
+    for (const d0 of dong) { const d = d0.trim(); if (!d) { y += 22; continue; } let m;
+      if (dau == 0) { dau = 1; if (ve) { x.fillStyle = M.xanh; x.fillRect(0, 0, W, 156); x.textAlign = 'center'; x.font = fo(46, true); x.fillStyle = '#fff'; x.fillText(d, W / 2, 68, W - 2 * LE); x.textAlign = 'left'; } y = 92; }
+      else if (dau == 1) { dau = 2; if (ve) { x.textAlign = 'center'; x.font = fo(34); x.fillStyle = '#fff'; x.fillText(d, W / 2, 122, W - 2 * LE); x.textAlign = 'left'; } y = 156; }
+      else if (m = /^GV NGHỈ:\s*(.*)$/.exec(d)) { const doan = [['GV nghỉ: ', M.do, true], [m[1], M.den, true]], h = chu(doan, LE, 0, W - 2 * LE, 38) + 30; if (ve) { x.fillStyle = '#fde8e8'; x.fillRect(0, y, W, h); chu(doan, LE, y + 13, W - 2 * LE, 38, true); } y += h; }
+      else if (m = /^- (.+?): (.+)$/.exec(d)) { const k = / - (Dạy thay|Quản giờ)$/.exec(m[2]), p = k ? [[m[2].slice(0, k.index) + ' ', M.den, true], ['-\u00a0' + k[1].replace(' ', '\u00a0'), k[1] == 'Dạy thay' ? M.DT : M.QG, true]] : [[m[2], m[2] == 'CHƯA CÓ NGƯỜI' ? M.do : M.den, true]];
+        const h = Math.max(chu([[m[1], M.mo]], LE, 0, 350, 33), chu(p, 420, 0, W - 420 - LE, 34)) + 30; if (ve) { x.fillStyle = '#e2e8f0'; x.fillRect(LE, y, W - 2 * LE, 2); chu([[m[1], M.mo]], LE, y + 15, 350, 33, true); chu(p, 420, y + 15, W - 420 - LE, 34, true); } y += h; }
+      else { const h = chu([[d, M.xanh, true]], LE, 0, W - 2 * LE, 33) + 26; if (ve) chu([[d, M.xanh, true]], LE, y + 15, W - 2 * LE, 33, true); y += h; } }
+    return y + 36; };
+  const H = Math.ceil(chay(false)); c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); chay(true);
+  return new Promise((ok, loi) => c.toBlob(b => b ? ok(b) : loi(new Error('Máy này không tạo được ảnh.')), 'image/png'));
+}
+const tepAnh = () => new File([anhBlob], `DayThay_${$('ngay').value}.png`, { type: 'image/png' });
+async function hienAnh(s) { const b = await veAnh(s); anhBlob = b; const u = $('anh').src; $('anh').src = URL.createObjectURL(b); if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  $('anhGui').hidden = !(matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [tepAnh()] })); $('anhChep').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('anhP').hidden = false; }
+$('taoAnh').onclick = async () => { const s = $('txt').dataset.zalo && !$('txt').hidden ? $('txt').value : tinZalo(); try { hienTin(s, '1'); await hienAnh(s); $('anhP').scrollIntoView({ block: 'nearest' }); } catch (e) { bao(e.message); } };
+$('txt').oninput = () => { if (!$('anhP').hidden) { clearTimeout(henAnh); henAnh = setTimeout(() => hienAnh($('txt').value).catch(e => bao(e.message)), 300); } };
+$('anhGui').onclick = async () => { try { await navigator.share({ files: [tepAnh()] }); } catch (e) { if (e.name != 'AbortError') bao('Không mở được chia sẻ. Dùng Tải ảnh.'); } };
+$('anhChep').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': anhBlob })]); bao('Đã chép ảnh, dán vào Zalo là được'); } catch (e) { bao('Máy không cho chép ảnh. Dùng Tải ảnh.'); } };
+$('anhTai').onclick = () => { const u = URL.createObjectURL(anhBlob), a = document.createElement('a'); a.href = u; a.download = tepAnh().name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+$('copyE').onclick = () => { anTin(); const n = $('ngay').value; let s = 'Ngày | Lớp | Môn học | Tiết | Buổi | GV dạy thay\n', g = -1;
   for (const l of dsChep(n).filter(l => D.as[id(n, l)] && l.lop).sort((a, b) => a.g - b.g)) { if (g != l.g) { g = l.g; s += `\nGV nghỉ: ${T[g].n}\n`; }
     const m = MON[l.mon]; s += [vn(n), l.lop, TENMON[m] || m, l.p, BUOI[l.b], T[D.as[id(n, l)].g].n].join(' | ') + '\n'; }
-  chep(s, 'Đã chép theo thứ tự cột của vnEdu'); };
+  chep(s, 'Đã chép theo thứ tự cột của vnEdu', ''); };
 $('tim').oninput = () => { const q = bd($('tim').value).split(' ').filter(Boolean), co = (D.abs[$('ngay').value] || []).map(a => a.g);
   const r = q.length ? T.filter(x => !co.includes(x.i) && q.every(w => bd(x.n + ' ' + x.k + ' ' + x.b).split(/[\s.()]+/).some(y => y.startsWith(w)))).slice(0, 12) : [];
   $('sg').hidden = !q.length; $('sg').innerHTML = r.map(x => quyenG(x.i) ? `<button data-g="${x.i}">${esc(ten(x))} <span class="mut">${esc(x.b)}</span></button>` : `<button disabled>${esc(ten(x))} <span class="mut">${esc(tenTo(x.i))}, do tổ đó phân</span></button>`).join('') || '<p class="mut" style="padding:12px">Không tìm thấy</p>'; };
