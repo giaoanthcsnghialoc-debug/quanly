@@ -221,7 +221,7 @@ async function veAnh(s) {
 const tepAnh = () => new File([anhBlob], `DayThay_${$('ngay').value}.png`, { type: 'image/png' });
 async function hienAnh(s) { const b = await veAnh(s); anhBlob = b; const u = $('anh').src; $('anh').src = URL.createObjectURL(b); if (u.startsWith('blob:')) URL.revokeObjectURL(u);
   $('anhGui').hidden = !(matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [tepAnh()] })); $('anhChep').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('anhP').hidden = false; }
-$('taoAnh').onclick = async () => { const s = $('txt').dataset.zalo && !$('txt').hidden ? $('txt').value : tinZalo(); try { hienTin(s, '1'); await hienAnh(s); $('anhP').scrollIntoView({ block: 'nearest' }); } catch (e) { bao(e.message); } };
+$('taoAnh').onclick = async () => { const s = $('txt').dataset.zalo && !$('txt').hidden ? $('txt').value : tinZalo(); try { hienTin(s, '1'); await hienAnh(s); $('anhP').scrollIntoView({ block: 'start' }); } catch (e) { bao(e.message); } };
 $('txt').oninput = () => { if (!$('anhP').hidden) { clearTimeout(henAnh); henAnh = setTimeout(() => hienAnh($('txt').value).catch(e => bao(e.message)), 300); } };
 $('anhGui').onclick = async () => { try { await navigator.share({ files: [tepAnh()] }); } catch (e) { if (e.name != 'AbortError') bao('Không mở được chia sẻ. Dùng Tải ảnh.'); } };
 $('anhChep').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': anhBlob })]); bao('Đã chép ảnh, dán vào Zalo là được'); } catch (e) { bao('Máy không cho chép ảnh. Dùng Tải ảnh.'); } };
